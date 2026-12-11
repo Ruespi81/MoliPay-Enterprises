@@ -4,6 +4,7 @@ import { privateScope } from "@/shared/lib/query-scope";
 import {
   getSettlementsSummary,
   listAdvanceableOperations,
+  listBatchChargebacks,
   listBatchesByRange,
   listCalendarDays,
   listChargebacks,
@@ -53,6 +54,12 @@ export const settlementQueries = {
       queryKey: key(s, "sale-breakdown", idTxn),
       queryFn: () => loadSaleBreakdown(idTxn),
       staleTime: STALE.moderate,
+    }),
+  batchChargebacks: (s: Scope, batchId: string) =>
+    queryOptions({
+      queryKey: key(s, "batch-chargebacks", batchId),
+      queryFn: () => listBatchChargebacks(batchId),
+      staleTime: STALE.short,
     }),
   breakdown: (s: Scope, batchId: string) =>
     queryOptions({

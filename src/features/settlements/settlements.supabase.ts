@@ -4,6 +4,7 @@ import { toAppError } from "@/infrastructure/supabase/errors";
 import { callRpc } from "@/infrastructure/supabase/rpc";
 import { fmtDate } from "./settlements.rules";
 import type {
+  BatchChargeback,
   SaleBreakdown,
   AdvanceableOperation,
   BatchAcredDetail,
@@ -40,6 +41,17 @@ export async function loadBreakdown(batchId: string): Promise<BreakdownBatch> {
 
 const context = { feature: "settlements", operation: "overview" };
 
+/** Neto del lote como en el admin: el del archivo de Payway si llego; si no, la proyeccion. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const batchNet = (l: any) =>
+  l.origen === "archivo"
+    ? Number(l.neto_a_acreditar ?? l.neto_payway ?? 0)
+    : Number(l.importe_neto ?? 0);
+
+/** Fecha (YYYY-MM-DD) en hora de Argentina de un timestamp. */
+const arDate = (ts: string) =>
+  new Date(ts).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+
 /**
  * Datos de la pantalla principal de Liquidaciones. RLS no siempre restringe por usuario
  * en estas tablas: el filtro por legajo y comercio_id es obligatorio. Las tablas que todavia
@@ -47,33 +59,22 @@ const context = { feature: "settlements", operation: "overview" };
  */
 export async function loadSettlementsOverview(legajo: string): Promise<SettlementsOverview> {
   const sb = requireSupabase();
-  const { data: merchant, error: merchantError } = await sb
+  const { data: merchantRows, error: merchantError } = await sb
     .from("comercios")
     .select("id")
     .eq("legajo", legajo)
-    .maybeSingle();
+    .order("created_at", { ascending: true })
+    .limit(1);
   if (merchantError) throw toAppError(merchantError, context);
-  const merchantId: string | null = merchant?.id ?? null;
+  // Cada empresa o persona tiene un solo comercio: es la empresa del portal.
+  const merchantId: string | null = ((merchantRows ?? []) as { id: string }[])[0]?.id ?? null;
+  const merchantIds: string[] = merchantId ? [merchantId] : [];
   let advanceCap: CapAdvance | null = null;
 
-  // 1) Falta cobrar: usamos la RPC `calendario_resumen_saldos` que es
-  //    la fuente única de verdad (suma de lotes_venta sin lote_acreditacion).
+  // 1) Falta cobrar y por acreditar salen de los lotes (paso 2), con el mismo
+  //    criterio que el calendario del admin (RPC calendario_lista).
   let falta = 0;
   let advancesEnCursoCalc = 0;
-  if (merchantId) {
-    try {
-      const { data: summaryRpc, error: rpcErr } = await sb.rpc("calendario_resumen_saldos", {
-        p_comercio_id: merchantId,
-      });
-      if (!rpcErr && summaryRpc) {
-        const r = summaryRpc as Record<string, unknown>;
-        falta = Number(r.falta_cobrar ?? 0);
-        advancesEnCursoCalc = Number(r.adelantos_en_curso ?? 0);
-      }
-    } catch (e) {
-      console.warn("calendario_resumen_saldos no disponible, fallback:", e);
-    }
-  }
 
   // 2) Lotes de acreditación del comercio logueado. Filtramos
   //    por comercio_id explícitamente (no por RLS) y separamos
@@ -87,23 +88,31 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
   let acredDetail: BatchAcredDetail[] = [];
   let acredListado: BatchAcredDetail[] = [];
 
-  if (merchantId) {
+  if (merchantIds.length > 0) {
     const { data: batchRows, error: batchError } = await sb
       .from("lotes_acreditacion")
       .select(
-        "id, fecha, cantidad_operaciones, importe_neto, estado, comision_cierre_lote_pct, comision_cierre_lote_monto, bandera, fecha_resolucion, fecha_cobro_real",
+        "id, fecha, cantidad_operaciones, importe_neto, neto_a_acreditar, neto_payway, origen, legacy, es_negativo, estado, comision_cierre_lote_pct, comision_cierre_lote_monto, bandera, fecha_acreditacion, fecha_resolucion, fecha_cobro_real",
       )
-      .eq("comercio_id", merchantId)
+      .in("comercio_id", merchantIds)
       .neq("estado", "Liquidado");
 
     if (batchError) throw toAppError(batchError, context);
     const rows = (batchRows ?? []) as any[];
+    // Por acreditar = Programado + Pendiente, sin contracargos (estado Contracargo o
+    // neto negativo: no se acreditan) ni los Pendiente del flujo anterior.
     const pendings = rows.filter(
-      (l) => l.estado !== "Acreditado" && l.estado !== "Rechazado" && l.estado !== "Cancelado",
+      (l) =>
+        (l.estado === "Programado" || l.estado === "Pendiente") &&
+        !l.es_negativo &&
+        !(l.estado === "Pendiente" && l.legacy),
     );
     const crediteds = rows.filter((l) => l.estado === "Acreditado");
-    // KPI "Por acreditar": solo los pendientes (los Acreditados ya están pagados).
-    credit = pendings.reduce((s, l) => s + Number(l.importe_neto ?? 0), 0);
+    credit = pendings.reduce((s, l) => s + batchNet(l), 0);
+    // Falta cobrar: lo que Payway todavia no pago (Programado).
+    falta = pendings
+      .filter((l) => l.estado === "Programado")
+      .reduce((s, l) => s + batchNet(l), 0);
 
     // Detalle completo de TODOS los lotes (para que el operador
     // pueda ver también el historial de los Acreditados al
@@ -113,11 +122,11 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
       fullId: l.id,
       fecha: (l.fecha ?? "").slice(0, 10),
       fechaAcreditacion:
-        l.fecha_resolucion != null ? new Date(l.fecha_resolucion).toISOString().slice(0, 10) : "",
+        l.fecha_acreditacion ?? (l.fecha_resolucion != null ? arDate(l.fecha_resolucion) : ""),
       fechaCobroReal: l.fecha_cobro_real ?? null,
       bandera: l.bandera ?? "—",
       cantidadOperaciones: Number(l.cantidad_operaciones ?? 0),
-      importeNeto: Number(l.importe_neto ?? 0),
+      importeNeto: batchNet(l),
       comisionCierrePct:
         l.comision_cierre_lote_pct != null ? Number(l.comision_cierre_lote_pct) : null,
       comisionCierreMonto:
@@ -131,7 +140,7 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
       const date = (l.fecha ?? "").slice(0, 10);
       if (!date) return;
       if (!byDay[date]) byDay[date] = { monto: 0, cantidad: 0 };
-      byDay[date].monto += Number(l.importe_neto ?? 0);
+      byDay[date].monto += batchNet(l);
       byDay[date].cantidad += Number(l.cantidad_operaciones ?? 0);
     });
     // Calendario de acreditaciones pasadas (para mostrar el
@@ -140,7 +149,7 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
       const date = (l.fecha ?? "").slice(0, 10);
       if (!date) return;
       if (!byDayCredited[date]) byDayCredited[date] = { monto: 0, cantidad: 0 };
-      byDayCredited[date].monto += Number(l.importe_neto ?? 0);
+      byDayCredited[date].monto += batchNet(l);
       byDayCredited[date].cantidad += Number(l.cantidad_operaciones ?? 0);
     });
 
@@ -150,7 +159,7 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
       .select(
         "id, monto_solicitado, monto_por_acreditar, fecha_acreditacion, estado, motivo, fecha_solicitud, created_at, tasa_interes_pct, plazo_adelantado_dias, fecha_resolucion, monto_ofertado, descuento, neto_a_recibir, compensado, rechazo_motivo",
       )
-      .eq("comercio_id", merchantId)
+      .in("comercio_id", merchantIds)
       .order("fecha_solicitud", { ascending: false });
 
     if (advanceError) throw toAppError(advanceError, context);
@@ -159,21 +168,29 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
     // vendido con tarjeta y no acreditado menos los adelantos vigentes,
     // y si el comercio cumple la antigüedad mínima.
     try {
-      const { data: capRpc, error: rpcError } = await sb.rpc("adelanto_tope", {
-        p_comercio_id: merchantId,
-      });
-      if (rpcError) throw toAppError(rpcError);
-      const t = (capRpc ?? {}) as Record<string, unknown>;
-      disp = Math.max(0, Number(t.tope ?? 0));
-      advancesEnCursoCalc = Number(t.adelantos_vigentes ?? 0);
+      const caps = await Promise.all(
+        merchantIds.map(async (id) => {
+          const { data: capRpc, error: rpcError } = await sb.rpc("adelanto_tope", {
+            p_comercio_id: id,
+          });
+          if (rpcError) throw toAppError(rpcError);
+          return (capRpc ?? {}) as Record<string, unknown>;
+        }),
+      );
+      const total = (k: string) => caps.reduce((acc, t) => acc + Number(t[k] ?? 0), 0);
+      const days = caps
+        .map((t) => (t.antiguedad_dias != null ? Number(t.antiguedad_dias) : null))
+        .filter((d): d is number => d != null);
+      disp = Math.max(0, total("tope"));
+      advancesEnCursoCalc = total("adelantos_vigentes");
       advanceCap = {
         tope: disp,
-        vendidoNoAcreditado: Number(t.vendido_no_acreditado ?? 0),
-        adelantosVigentes: Number(t.adelantos_vigentes ?? 0),
-        cumpleAntiguedad: Boolean(t.cumple_antiguedad),
-        antiguedadDias: t.antiguedad_dias != null ? Number(t.antiguedad_dias) : null,
-        antiguedadMinima: Number(t.antiguedad_minima_dias ?? 90),
-        deuda: Number(t.deuda_pendiente ?? 0),
+        vendidoNoAcreditado: total("vendido_no_acreditado"),
+        adelantosVigentes: total("adelantos_vigentes"),
+        cumpleAntiguedad: caps.some((t) => Boolean(t.cumple_antiguedad)),
+        antiguedadDias: days.length ? Math.max(...days) : null,
+        antiguedadMinima: Number(caps[0]?.antiguedad_minima_dias ?? 90),
+        deuda: total("deuda_pendiente"),
       };
     } catch (e) {
       console.warn("adelanto_tope no disponible:", e);
@@ -205,11 +222,11 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
   let saleRows: BatchSale[] = [];
   try {
     // Sin comercio no se consulta: traeria las ventas de todos si RLS lo permitiera.
-    const { data: vRows } = merchantId
+    const { data: vRows } = merchantIds.length
       ? await sb
           .from("v_lotes_venta")
           .select("*")
-          .eq("comercio_id", merchantId)
+          .in("comercio_id", merchantIds)
           .order("fecha", { ascending: false })
       : { data: [] };
     saleRows = (vRows ?? []).map((r: any) => ({
@@ -361,6 +378,15 @@ export async function listSaleDetail(date: string): Promise<SaleDetailCompany[]>
   const data = await callRpc<SaleDetailCompany[] | null>(
     "comercio_ventas_detalle",
     { p_fecha: date },
+    { context },
+  );
+  return data ?? [];
+}
+
+export async function listBatchChargebacks(batchId: string): Promise<BatchChargeback[]> {
+  const data = await callRpc<BatchChargeback[] | null>(
+    "lote_contracargos_impuestos",
+    { p_lote_id: batchId },
     { context },
   );
   return data ?? [];

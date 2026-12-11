@@ -10,7 +10,7 @@ import {
 import jsPDF from "jspdf";
 import { useState } from "react";
 import { toast } from "sonner";
-import { downloadXlsx } from "@/shared/lib/download";
+import { downloadXlsxSheets } from "@/shared/lib/download";
 import { formatARS } from "@/features/collections/collections.data";
 import "jspdf-autotable";
 import {
@@ -19,6 +19,10 @@ import {
   type TicketStatus,
 } from "@/features/settlements/settlements.types";
 import { STATUS_TICKET_LABEL, fmtDateFull } from "@/features/settlements/settlements.rules";
+
+/** Fecha de hoy (YYYY-MM-DD) en Argentina, para el nombre del archivo. */
+const todayAr = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 
 /** Estado y acciones de SettlementsPage: el componente solo dibuja. */
 export function useSettlementsPage() {
@@ -159,36 +163,42 @@ export function useSettlementsPage() {
       );
       toast.success("Adelanto cancelado correctamente");
     } catch (e) {
-      toast.error(userMessage(e, "No se pudo cancelar el adelantar"));
+      toast.error(userMessage(e, "No se pudo cancelar el adelanto"));
     } finally {
       setSaving(false);
     }
   };
 
   const exportExcel = () => {
-    downloadXlsx(
-      `liquidaciones-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [
-        { Metrica: "Falta cobrar (por cobrar)", Valor: formatARS(faltaCollect) },
-        { Metrica: "Por acreditar (MollyPay te debe)", Valor: formatARS(byCredit) },
-        { Metrica: "Disponible para adelanto", Valor: formatARS(available) },
-        {},
-        ...days.map((d) => ({
-          Metrica: `Acredita ${fmtDateFull(d.date)}`,
-          Valor: formatARS(d.monto),
-          Cantidad: d.cantidad,
+    // Una hoja por tabla y montos como numero (se pueden sumar en Excel).
+    downloadXlsxSheets(`liquidaciones-${todayAr()}.xlsx`, [
+      {
+        name: "Resumen",
+        rows: [
+          { Concepto: "Falta cobrar (Payway todavía no pagó)", Monto: faltaCollect },
+          { Concepto: "Por acreditar (MoliPay te debe)", Monto: byCredit },
+          { Concepto: "Disponible para adelanto", Monto: available },
+        ],
+      },
+      {
+        name: "Acreditaciones",
+        rows: days.map((d) => ({
+          Fecha: fmtDateFull(d.date),
+          Monto: d.monto,
+          Operaciones: d.cantidad,
         })),
-        {},
-        ...tickets.map((t) => ({
+      },
+      {
+        name: "Adelantos",
+        rows: tickets.map((t) => ({
           Ticket: t.id,
           Fecha: t.fecha,
-          "Monto solicitado": formatARS(t.montoSolicitado),
+          "Monto solicitado": t.montoSolicitado,
           "Fecha acreditación": fmtDateFull(t.fechaAcreditacion),
           Estado: STATUS_TICKET_LABEL[t.estado],
         })),
-      ],
-      { sheetName: "Liquidaciones" },
-    );
+      },
+    ]);
     toast.success("Excel descargado");
   };
   const exportPDF = () => {
@@ -200,7 +210,7 @@ export function useSettlementsPage() {
     doc.text("MoliPay", 14, 16);
     doc.setTextColor(20, 20, 20);
     doc.setFontSize(10);
-    doc.text(`SettlementsPage · ${new Date().toLocaleDateString("es-AR")}`, 196, 16, {
+    doc.text(`Liquidaciones · ${new Date().toLocaleDateString("es-AR")}`, 196, 16, {
       align: "right",
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -235,7 +245,7 @@ export function useSettlementsPage() {
       ]),
       styles: { fontSize: 7 },
     });
-    doc.save(`liquidaciones-${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.save(`liquidaciones-${todayAr()}.pdf`);
     toast.success("PDF descargado");
   };
 

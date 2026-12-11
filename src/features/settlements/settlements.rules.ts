@@ -78,8 +78,19 @@ export function isoLocal(d: Date) {
 }
 
 /** Para la empresa un lote es Programado (Payway todavia no pago o falta acreditar) o Acreditado. */
-export function statusCompany(status: string): "Programada" | "Acreditada" {
+export function statusCompany(status: string): "Programada" | "Acreditada" | "No se acredita" {
+  if (status === "Contracargo") return "No se acredita";
   return status === "Acreditado" ? "Acreditada" : "Programada";
+}
+
+/** Etiqueta de contracargo del lote, o null si no tiene. */
+export function chargebackLabel(l: {
+  es_negativo: boolean;
+  con_contracargo: boolean;
+  contracargo_definitivo?: boolean;
+}): string | null {
+  if (l.contracargo_definitivo) return "Contracargo definitivo";
+  return l.es_negativo || l.con_contracargo ? "Contracargo" : null;
 }
 
 export function rangeDefault() {

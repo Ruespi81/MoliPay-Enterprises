@@ -79,6 +79,14 @@ export function useBatchBreakdown(batchId: string | null | undefined) {
   });
 }
 
+export function useBatchChargebacks(batchId: string | null | undefined) {
+  const { scope, ready } = useScope();
+  return useQuery({
+    ...settlementQueries.batchChargebacks(scope, batchId ?? ""),
+    enabled: ready && !!batchId,
+  });
+}
+
 export function useSalesByDay(from: string, to: string) {
   const { scope, ready } = useScope();
   return useQuery({ ...settlementQueries.salesByDay(scope, from, to), enabled: ready });

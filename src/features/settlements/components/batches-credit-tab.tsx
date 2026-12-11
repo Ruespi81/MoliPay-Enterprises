@@ -5,7 +5,7 @@ import { formatARS } from "@/features/collections/collections.data";
 import { Badge } from "@/shared/ui/badge";
 import { BtnOutline } from "@/shared/ui/button";
 import { Eye } from "lucide-react";
-import { fmtDateFull, rangeDefault, statusCompany } from "@/features/settlements/settlements.rules";
+import { fmtDateFull, chargebackLabel, rangeDefault, statusCompany } from "@/features/settlements/settlements.rules";
 import { Pagination } from "@/shared/ui/pagination";
 import { BreakdownBatchModal } from "./batch-breakdown-modal";
 import { SkeletonRows } from "@/shared/ui/table-skeleton";
@@ -155,9 +155,7 @@ export function BatchesCreditCompanyTab() {
                       <Badge tone={l.estado === "Acreditado" ? "success" : "warn"}>
                         {statusCompany(l.estado)}
                       </Badge>
-                      {(l.es_negativo || l.con_contracargo) && (
-                        <Badge tone="danger">Contracargo</Badge>
-                      )}
+                      {chargebackLabel(l) && <Badge tone="danger">{chargebackLabel(l)}</Badge>}
                     </div>
                   </td>
                   <td className="px-5 py-3 text-center">

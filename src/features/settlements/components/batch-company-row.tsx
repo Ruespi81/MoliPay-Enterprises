@@ -1,7 +1,7 @@
 import { formatARS } from "@/features/collections/collections.data";
 import { Badge } from "@/shared/ui/badge";
 import { type BatchCompany, type BreakdownBatch } from "@/features/settlements/settlements.types";
-import { statusCompany } from "@/features/settlements/settlements.rules";
+import { chargebackLabel, statusCompany } from "@/features/settlements/settlements.rules";
 import { LoadingLines } from "@/shared/ui/table-skeleton";
 
 export function RowBatchCompany({
@@ -34,9 +34,9 @@ export function RowBatchCompany({
           <Badge tone={l.estado === "Acreditado" ? "success" : "warn"}>
             {statusCompany(l.estado)}
           </Badge>
-          {(l.es_negativo || l.con_contracargo) && (
+          {chargebackLabel(l) && (
             <span className="ml-1">
-              <Badge tone="danger">Contracargo</Badge>
+              <Badge tone="danger">{chargebackLabel(l)}</Badge>
             </span>
           )}
         </td>

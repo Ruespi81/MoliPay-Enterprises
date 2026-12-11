@@ -10,6 +10,7 @@ import "jspdf-autotable";
 import { type BreakdownBatch } from "@/features/settlements/settlements.types";
 import { fmtDateFull, statusCompany } from "@/features/settlements/settlements.rules";
 import { LoadingLines } from "@/shared/ui/table-skeleton";
+import { BatchChargebacksTaxes } from "./chargeback-taxes";
 
 /** Comprobante de la liquidacion de un lote (CSV o PDF). */
 export function downloadReceipt(a: BreakdownBatch, formato: "csv" | "pdf") {
@@ -253,6 +254,7 @@ export function BreakdownLines({ a }: { a: BreakdownBatch }) {
           </p>
         </div>
       )}
+      <BatchChargebacksTaxes batchId={a.id} />
     </>
   );
 }

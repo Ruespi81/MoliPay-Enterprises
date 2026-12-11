@@ -143,6 +143,8 @@ export type BatchCompany = {
   neto: number;
   es_negativo: boolean;
   con_contracargo: boolean;
+  /** Payway ya lo debito o la disputa se perdio. */
+  contracargo_definitivo: boolean;
 };
 
 export type BreakdownBatch = {
@@ -224,6 +226,32 @@ export type ChargebackCompany = {
   estado: string;
   mediacion: string | null;
   pendiente_recuperar: number;
+  impuestos: ChargebackTaxes | null;
+};
+
+/** Impuestos de un contracargo, como en una transferencia saliente. */
+export type ChargebackTaxes = {
+  estado: "cobrado" | "devuelto" | "estimado" | "sin_impuestos";
+  base: number;
+  total: number;
+  lineas: {
+    codigo: string;
+    nombre: string;
+    tipo_calculo: string;
+    alicuota: number;
+    base: number;
+    monto: number;
+  }[];
+};
+
+/** Contracargo de un lote con sus impuestos (RPC lote_contracargos_impuestos). */
+export type BatchChargeback = {
+  id: string;
+  fecha: string;
+  importe: number;
+  estado: string;
+  venta: string | null;
+  impuestos: ChargebackTaxes;
 };
 
 /** Resumen del comercio (RPC comercio_liquidaciones_resumen). */

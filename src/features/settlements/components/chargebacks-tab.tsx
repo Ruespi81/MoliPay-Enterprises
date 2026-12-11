@@ -6,6 +6,7 @@ import { Badge } from "@/shared/ui/badge";
 import { fmtDateFull } from "@/features/settlements/settlements.rules";
 import { Pagination } from "@/shared/ui/pagination";
 import { SkeletonRows } from "@/shared/ui/table-skeleton";
+import { ChargebackTaxLines } from "./chargeback-taxes";
 
 /** 9.6 Contracargos: que venta le desconocieron y donde se le desconto. */
 export function ChargebacksCompanyTab() {
@@ -111,6 +112,11 @@ export function ChargebacksCompanyTab() {
                   </td>
                   <td className="px-5 py-3 text-right font-mono tabular-nums font-medium text-red-600">
                     - {formatARS(c.importe)}
+                    {c.impuestos && c.impuestos.total > 0 && (
+                      <div className="mt-1 text-left font-normal text-foreground">
+                        <ChargebackTaxLines taxes={c.impuestos} />
+                      </div>
+                    )}
                   </td>
                   <td className="px-5 py-3 text-xs">
                     {c.lote_codigo
