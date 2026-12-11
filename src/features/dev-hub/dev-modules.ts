@@ -14,6 +14,12 @@ export type DevModule = {
 export const DEV_MODULES: DevModule[] = import.meta.env.DEV
   ? [
       {
+        id: "architecture",
+        label: "Arquitectura",
+        description: "Sistemas, flujos de dinero, ledger, seguridad, compliance y despliegue",
+        Component: lazy(() => import("./modules/architecture/architecture-doc")),
+      },
+      {
         id: "onboarding",
         label: "Onboarding",
         description: "Arquitectura de personas físicas, jurídicas y KYC",

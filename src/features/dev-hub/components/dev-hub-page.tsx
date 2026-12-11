@@ -5,12 +5,12 @@ import { DEV_MODULES } from "../dev-modules";
 import { LoadingLines } from "@/shared/ui/table-skeleton";
 
 export function DevHubPage() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(DEV_MODULES[0]?.id ?? null);
   const selected = DEV_MODULES.find((m) => m.id === selectedId);
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 text-foreground">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-6xl">
         <PageHeader title="Desarrollo" description="Documentación técnica de cada módulo" />
         <div className="mb-6 flex flex-wrap gap-2">
           {DEV_MODULES.map((m) => {
