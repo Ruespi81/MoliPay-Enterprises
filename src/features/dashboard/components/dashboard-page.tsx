@@ -7,6 +7,7 @@ import { Card } from "@/shared/ui/card";
 import { BtnOutline } from "@/shared/ui/button";
 import { formatMoneyAmount } from "@/shared/lib/money";
 import { DashboardDailyChart } from "@/features/dashboard/components/dashboard-daily-chart";
+import { kindLabel } from "@/features/dashboard/dashboard.rules";
 
 export function DashboardPage() {
   const vm = useDashboardPage();
@@ -15,6 +16,8 @@ export function DashboardPage() {
   const channels = [
     { label: "Depósitos", amount: kpis.depositos, ops: kpis.opsDep, bar: "bg-navy-500" },
     { label: "Link de pago", amount: kpis.cobrosLink, ops: kpis.opsLink, bar: "bg-red-500" },
+    { label: "Cobros con QR", amount: kpis.cobrosQR, ops: kpis.opsCobrosQR, bar: "bg-emerald-500" },
+    { label: "Pagos con QR", amount: kpis.pagosQR, ops: kpis.opsPagosQR, bar: "bg-amber-500" },
     { label: "Retiros", amount: kpis.retiros, ops: kpis.opsRet, bar: "bg-black-300" },
   ];
   const max = Math.max(1, ...channels.map((c) => c.amount.cents));
@@ -42,6 +45,13 @@ export function DashboardPage() {
       <DashboardPeriodFilter {...vm} />
 
       <DashboardKpis {...vm} />
+
+      {kpis.descuadres.length > 0 && (
+        <Card className="border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          El saldo de {kpis.descuadres.map((d) => d.name || d.cbu).join(", ")} no coincide con el
+          libro de movimientos. Avisá a soporte para conciliarlo.
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
@@ -71,6 +81,26 @@ export function DashboardPage() {
               </li>
             ))}
           </ul>
+          {(kpis.otras.length > 0 || kpis.pendientes.count > 0) && (
+            <ul className="mt-5 space-y-1 border-t border-border pt-4 text-xs text-muted-foreground">
+              {kpis.otras.map((o) => (
+                <li key={o.kind} className="flex justify-between gap-3">
+                  <span>
+                    {kindLabel(o.kind)} ({o.count})
+                  </span>
+                  <span className="font-mono tabular-nums">{formatMoneyAmount(o.amount)}</span>
+                </li>
+              ))}
+              {kpis.pendientes.count > 0 && (
+                <li className="flex justify-between gap-3">
+                  <span>En proceso, no incluidas ({kpis.pendientes.count})</span>
+                  <span className="font-mono tabular-nums">
+                    {formatMoneyAmount(kpis.pendientes.amount)}
+                  </span>
+                </li>
+              )}
+            </ul>
+          )}
         </Card>
       </div>
     </>

@@ -3,13 +3,13 @@ import { useCurrentCustomer, useSessionUser } from "@/features/session/session.h
 import { dashboardQueries } from "./dashboard.queries";
 import type { DateRange } from "./dashboard.types";
 
-/** Movimientos del cliente activo en el rango. Espera a tener usuario y cliente. */
-export function useDashboardTransactions(range: DateRange) {
+/** Resumen del cliente activo en el rango. Espera a tener usuario y cliente. */
+export function useDashboardSummary(range: DateRange) {
   const { user } = useSessionUser();
   const customer = useCurrentCustomer();
   const legajo = customer.data?.legajo ?? "";
   return useQuery({
-    ...dashboardQueries.transactions(user?.id ?? "", legajo, range),
+    ...dashboardQueries.summary(user?.id ?? "", legajo, range),
     enabled: !!user?.id && !!legajo,
   });
 }

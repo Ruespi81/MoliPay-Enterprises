@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useSubaccounts } from "@/features/accounts/accounts.hooks";
 import { useCurrentCustomer } from "@/features/session/session.hooks";
-import { sumMoney, formatMoneyAmount, toDecimalString } from "@/shared/lib/money";
-import { useDashboardTransactions } from "../dashboard.hooks";
-import { dailySeries, summarize } from "../dashboard.rules";
+import { sumMoney, formatMoneyAmount, moneyFromCents, toDecimalString } from "@/shared/lib/money";
+import { useDashboardSummary } from "../dashboard.hooks";
+import { dailySeries, dayKey, kindLabel, summarize } from "../dashboard.rules";
+import { listClientOperations } from "../dashboard.supabase";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { downloadXlsx } from "@/shared/lib/download";
@@ -14,7 +15,8 @@ import { QUICK } from "@/features/dashboard/dashboard.rules";
 /** Estado y acciones de DashboardPage: el componente solo dibuja. */
 export function useDashboardPage() {
   const [period, setPeriod] = useState<PeriodKey>("30d");
-  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  // Dia local: con toISOString despues de las 21 h abria en "mañana".
+  const [day, setDay] = useState(() => dayKey(new Date()));
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
@@ -45,8 +47,8 @@ export function useDashboardPage() {
 
   const customer = useCurrentCustomer();
   const subaccounts = useSubaccounts();
-  const transactionsQuery = useDashboardTransactions(range);
-  const movs = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
+  const summaryQuery = useDashboardSummary(range);
+  const summaryData = summaryQuery.data;
   const subs = useMemo(() => subaccounts.data ?? [], [subaccounts.data]);
   // Los CVU se asignan en las subcuentas; la ficha del cliente queda de respaldo.
   const withCvu = subs.filter((s) => s.cvu);
@@ -71,7 +73,7 @@ export function useDashboardPage() {
 
   // Saldos y movimientos los mueve el backend: se releen cada 30 s mientras el panel esta abierto.
   const { refetch: refetchSubs } = subaccounts;
-  const { refetch: refetchMovs } = transactionsQuery;
+  const { refetch: refetchMovs } = summaryQuery;
   useEffect(() => {
     const t = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
@@ -81,10 +83,10 @@ export function useDashboardPage() {
     return () => window.clearInterval(t);
   }, [refetchSubs, refetchMovs]);
 
-  const data = useMemo(() => dailySeries(movs, range), [movs, range]);
+  const data = useMemo(() => dailySeries(summaryData?.daily ?? [], range), [summaryData, range]);
 
   const kpis = useMemo(() => {
-    const summary = summarize(movs);
+    const summary = summarize(summaryData?.byKind ?? {});
     return {
       saldo: balanceTotal,
       retenido: balanceHeld,
@@ -100,24 +102,55 @@ export function useDashboardPage() {
       opsCobrosQR: summary.qrCollectionCount,
       pagosQR: summary.qrPayments,
       opsPagosQR: summary.qrPaymentCount,
+      otras: summary.others,
+      pendientes: summaryData?.pending ?? { amount: moneyFromCents(0), count: 0 },
+      libro: summaryData?.ledger,
+      // Subcuentas cuyo saldo no lo explica el libro mayor (deberia estar vacio).
+      descuadres: (summaryData?.balances ?? []).filter((b) => b.difference.cents !== 0),
     };
-  }, [movs, balanceTotal, balanceHeld, accounts, accountsWithCvu]);
+  }, [summaryData, balanceTotal, balanceHeld, accounts, accountsWithCvu]);
 
-  const doExport = (fmt: "xlsx" | "pdf") => {
-    const rows = movs.map((m) => ({
-      Fecha: m.occurredAt.slice(0, 16).replace("T", " "),
-      Tipo: m.kind,
+  /** Filas del resumen: las mismas cifras que la pantalla, en el mismo orden. */
+  const summaryRows = (): Array<[string, string]> => [
+    ["Saldo total", formatMoneyAmount(kpis.saldo)],
+    ["Retenido", formatMoneyAmount(kpis.retenido)],
+    [`Depósitos (${kpis.opsDep})`, formatMoneyAmount(kpis.depositos)],
+    [`Link de pago / tarjeta (${kpis.opsLink})`, formatMoneyAmount(kpis.cobrosLink)],
+    [`Cobros con QR (${kpis.opsCobrosQR})`, formatMoneyAmount(kpis.cobrosQR)],
+    [`Pagos con QR (${kpis.opsPagosQR})`, formatMoneyAmount(kpis.pagosQR)],
+    [`Retiros y transferencias (${kpis.opsRet})`, formatMoneyAmount(kpis.retiros)],
+    ...kpis.otras.map(
+      (o): [string, string] => [`${kindLabel(o.kind)} (${o.count})`, formatMoneyAmount(o.amount)],
+    ),
+    [`En proceso, no incluidas (${kpis.pendientes.count})`, formatMoneyAmount(kpis.pendientes.amount)],
+    ["Cuentas", String(kpis.cuentas)],
+  ];
+
+  const doExport = async (fmt: "xlsx" | "pdf") => {
+    let ops;
+    try {
+      ops = await listClientOperations(range);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo generar el reporte");
+      return;
+    }
+    // Mismas operaciones que suman los KPIs: fecha y dia argentinos, con su TXID.
+    const rows = ops.map((m) => ({
+      Fecha: new Date(m.occurredAt).toLocaleString("es-AR", {
+        timeZone: "America/Argentina/Buenos_Aires",
+      }),
+      Dia: m.day,
+      TXID: m.txid,
+      Tipo: kindLabel(m.kind),
       Monto: Number(toDecimalString(m.amount)),
     }));
+    const stamp = dayKey(new Date());
     if (fmt === "xlsx") {
       downloadXlsx(
-        `dashboard-movimientos-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        `dashboard-movimientos-${stamp}.xlsx`,
         [
-          { Resumen: "Saldo total", Valor: formatMoneyAmount(kpis.saldo) },
-          { Resumen: "Depósitos", Valor: formatMoneyAmount(kpis.depositos) },
-          { Resumen: "Retiros", Valor: formatMoneyAmount(kpis.retiros) },
-          { Resumen: "Cobros Link de Pago", Valor: formatMoneyAmount(kpis.cobrosLink) },
-          { Resumen: "Cuentas", Valor: String(kpis.cuentas) },
+          { Resumen: `Período: ${periodLabel} (${dayKey(range.start)} a ${dayKey(range.end)})` },
+          ...summaryRows().map(([Resumen, Valor]) => ({ Resumen, Valor })),
           {},
           ...rows,
         ],
@@ -139,22 +172,16 @@ export function useDashboardPage() {
       (doc as any).autoTable({
         startY: 32,
         head: [["KPI", "Valor"]],
-        body: [
-          ["Saldo total", formatMoneyAmount(kpis.saldo)],
-          ["Depósitos", formatMoneyAmount(kpis.depositos)],
-          ["Retiros", formatMoneyAmount(kpis.retiros)],
-          ["Cobros Link de Pago", formatMoneyAmount(kpis.cobrosLink)],
-          ["Cuentas", String(kpis.cuentas)],
-        ],
+        body: summaryRows(),
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (doc as any).autoTable({
         startY: (doc as any).lastAutoTable.finalY + 8,
-        head: [["Fecha", "Tipo", "Monto"]],
-        body: rows.map((r) => [r.Fecha, r.Tipo, r.Monto.toFixed(2)]),
+        head: [["Fecha", "TXID", "Tipo", "Monto"]],
+        body: rows.map((r) => [r.Fecha, r.TXID, r.Tipo, r.Monto.toFixed(2)]),
         styles: { fontSize: 7 },
       });
-      doc.save(`dashboard-movimientos-${new Date().toISOString().slice(0, 10)}.pdf`);
+      doc.save(`dashboard-movimientos-${stamp}.pdf`);
       toast.success("PDF descargado");
     }
   };
