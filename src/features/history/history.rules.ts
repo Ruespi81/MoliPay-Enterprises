@@ -108,7 +108,7 @@ export const LINE_KIND_STYLE: Record<LineKind, string> = {
 export const formatSignedMoney = (m: Money) =>
   `${m.cents >= 0 ? "+" : "-"} ${formatMoneyAmount(moneyFromCents(Math.abs(m.cents)))}`;
 
-/** Totales de la pagina visible (en centavos). Pendientes/rechazados se cuentan por operacion. */
+/** Totales de todas las lineas del filtro (en centavos). Pendientes/rechazados se cuentan por operacion. */
 export function lineTotals(lines: TransactionLine[]) {
   const income = lines.filter((l) => l.amount.cents > 0);
   const expense = lines.filter((l) => l.amount.cents < 0);

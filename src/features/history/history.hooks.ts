@@ -25,6 +25,15 @@ export function useTransactionLines(filters: HistoryFilters) {
   };
 }
 
+/** Todas las lineas del filtro (sin importar la pagina): totales y export. */
+export function useAllTransactionLines(filters: HistoryFilters) {
+  const { userId, legajo } = useHistoryIdentity();
+  return useQuery({
+    ...historyQueries.allLines(userId, legajo, filters),
+    enabled: !!userId && !!legajo,
+  });
+}
+
 /** Trae (o toma del cache) la operacion completa de una linea. */
 export function useTransactionDetailLoader() {
   const queryClient = useQueryClient();

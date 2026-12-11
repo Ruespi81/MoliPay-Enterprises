@@ -8,6 +8,7 @@ import { formatSignedMoney } from "@/features/history/history.rules";
 import { HistoryFiltersPanel } from "@/features/history/components/history-filters-panel";
 import { TransactionLinesTable } from "@/features/history/components/transaction-lines-table";
 import { TransactionDetailModal } from "@/features/history/components/transaction-detail-modal";
+import { LineDetailModal } from "@/features/history/components/line-detail-modal";
 
 export function HistoryPage() {
   const vm = useHistoryPage();
@@ -17,6 +18,9 @@ export function HistoryPage() {
     setSubaccountView,
     detail,
     setDetail,
+    lineDetail,
+    setLineDetail,
+    openOperation,
     subaccounts,
     noSubaccounts,
     selectedSubaccount,
@@ -139,6 +143,14 @@ export function HistoryPage() {
       <TransactionLinesTable {...vm} />
 
       <TransactionDetailModal detail={detail} owner={owner} onClose={() => setDetail(null)} />
+      <LineDetailModal
+        line={lineDetail}
+        onClose={() => setLineDetail(null)}
+        onViewOperation={(l) => {
+          setLineDetail(null);
+          void openOperation(l);
+        }}
+      />
     </>
   );
 }

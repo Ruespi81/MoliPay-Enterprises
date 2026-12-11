@@ -60,15 +60,11 @@ export const toTransactionLine = (r: LineRow): TransactionLine => ({
 /** `%texto%` con los comodines y separadores de PostgREST escapados. */
 const like = (v: string) => `%${v.trim().replace(/[%_,()]/g, "\\$&")}%`;
 
-export async function listTransactionLines(
-  customerLegajo: string,
-  f: HistoryFilters,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<TransactionLinePage> {
-  const from = (f.page - 1) * f.pageSize;
+/** Filtros de Movimientos: los mismos para la pagina, los totales y el export. */
+function filteredLines(customerLegajo: string, f: HistoryFilters, count: boolean) {
   let q = requireSupabase()
     .from("v_transaction_lines")
-    .select(LINE_COLUMNS, { count: "exact" })
+    .select(LINE_COLUMNS, count ? { count: "exact" } : undefined)
     .eq("legajo", customerLegajo);
 
   if (f.from) q = q.gte("fecha", new Date(f.from + "T00:00:00").toISOString());
@@ -85,15 +81,50 @@ export async function listTransactionLines(
   if (cuit) q = q.ilike("cuit", like(cuit));
 
   // Mas reciente primero; dentro de una operacion, en el orden de sus lineas.
-  let ordered = q
+  return q
     .order("fecha", { ascending: false })
     .order("id_txn", { ascending: true })
     .order("line_no", { ascending: true })
-    .range(from, from + f.pageSize - 1);
+    .order("line_id", { ascending: true });
+}
+
+export async function listTransactionLines(
+  customerLegajo: string,
+  f: HistoryFilters,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<TransactionLinePage> {
+  const from = (f.page - 1) * f.pageSize;
+  let ordered = filteredLines(customerLegajo, f, true).range(from, from + f.pageSize - 1);
   if (signal) ordered = ordered.abortSignal(signal);
   const { data, count, error } = await ordered;
   if (error) throw toAppError(error, { feature: "history", operation: "lines" });
   return { rows: ((data ?? []) as unknown as LineRow[]).map(toTransactionLine), total: count ?? 0 };
+}
+
+const ALL_PAGE = 1000;
+/** Tope de seguridad del export y los totales (lineas). */
+export const ALL_LINES_CAP = 50_000;
+
+/**
+ * Todas las lineas del filtro (sin paginar en pantalla). Los totales y el
+ * export salen de aca: antes usaban solo la pagina visible.
+ */
+export async function listAllTransactionLines(
+  customerLegajo: string,
+  f: HistoryFilters,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<{ rows: TransactionLine[]; truncated: boolean }> {
+  const rows: TransactionLine[] = [];
+  for (let from = 0; from < ALL_LINES_CAP; from += ALL_PAGE) {
+    let q = filteredLines(customerLegajo, f, false).range(from, from + ALL_PAGE - 1);
+    if (signal) q = q.abortSignal(signal);
+    const { data, error } = await q;
+    if (error) throw toAppError(error, { feature: "history", operation: "all_lines" });
+    const page = (data ?? []) as unknown as LineRow[];
+    rows.push(...page.map(toTransactionLine));
+    if (page.length < ALL_PAGE) return { rows, truncated: false };
+  }
+  return { rows, truncated: true };
 }
 
 type DetailRow = {

@@ -4,7 +4,11 @@ import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 import { userMessage } from "@/shared/lib/errors";
 import { useSubaccounts } from "@/features/accounts/accounts.hooks";
 import { useCurrentCustomer } from "@/features/session/session.hooks";
-import { useTransactionDetailLoader, useTransactionLines } from "../history.hooks";
+import {
+  useAllTransactionLines,
+  useTransactionDetailLoader,
+  useTransactionLines,
+} from "../history.hooks";
 import { lineTotals, singleAccountCbu, type ReceiptOwner } from "../history.rules";
 import type {
   HistoryFilters,
@@ -27,6 +31,7 @@ export function useHistoryPage() {
   const [view, setView] = useState<"principal" | "sub">("principal");
   const [subaccountView, setSubaccountView] = useState("");
   const [detail, setDetail] = useState<TransactionDetail | null>(null);
+  const [lineDetail, setLineDetail] = useState<TransactionLine | null>(null);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [operation, setOperation] = useState("all");
@@ -76,7 +81,11 @@ export function useHistoryPage() {
   const lines = linesQuery.rows;
   const total = linesQuery.total;
   const loading = linesQuery.isLoading;
-  const totals = useMemo(() => lineTotals(lines), [lines]);
+  // Totales y export sobre TODAS las lineas del filtro, no solo la pagina visible.
+  const allLinesQuery = useAllTransactionLines(filters);
+  const allLines = allLinesQuery.data?.rows;
+  const totals = useMemo(() => lineTotals(allLines ?? []), [allLines]);
+  const totalsReady = !!allLines && !allLinesQuery.isFetching;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   useEffect(() => {
@@ -93,9 +102,21 @@ export function useHistoryPage() {
     }
   };
 
-  const openDetail = async (l: TransactionLine) => {
+  /** Comprobante de la operacion completa (en una acreditacion, el lote). */
+  const openOperation = async (l: TransactionLine) => {
     const d = await fetchDetail(l);
     if (d) setDetail(d);
+  };
+
+  // La linea principal (ingreso/egreso) abre la operacion completa. Comision,
+  // IVA, impuestos, interes y reversos abren solo su propia linea: antes todas
+  // abrian el mismo comprobante del lote.
+  const openDetail = async (l: TransactionLine) => {
+    if (l.lineKind === "ingreso" || l.lineKind === "egreso") {
+      await openOperation(l);
+      return;
+    }
+    setLineDetail(l);
   };
 
   const downloadLineReceipt = async (l: TransactionLine) => {
@@ -120,14 +141,33 @@ export function useHistoryPage() {
     setSearchRecipient("");
   }
 
-  const exportExcel = () => exportLinesXlsx(lines);
-  const exportPDF = () => exportLinesPdf(lines, serial);
+  const exportRows = async () => {
+    const data = allLinesQuery.data ?? (await allLinesQuery.refetch()).data;
+    if (!data) {
+      toast.error("No se pudieron cargar los movimientos para exportar.");
+      return null;
+    }
+    if (data.truncated)
+      toast.warning("El reporte supera el máximo de líneas: acotá el período para exportarlo completo.");
+    return data.rows;
+  };
+  const exportExcel = async () => {
+    const rows = await exportRows();
+    if (rows) exportLinesXlsx(rows);
+  };
+  const exportPDF = async () => {
+    const rows = await exportRows();
+    if (rows) exportLinesPdf(rows, serial);
+  };
   return {
     view,
     setView,
     setSubaccountView,
     detail,
     setDetail,
+    lineDetail,
+    setLineDetail,
+    openOperation,
     fromDate,
     setFromDate,
     toDate,
@@ -159,6 +199,7 @@ export function useHistoryPage() {
     total,
     loading,
     totals,
+    totalsReady,
     totalPages,
     openDetail,
     downloadLineReceipt,
