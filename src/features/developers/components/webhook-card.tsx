@@ -95,7 +95,7 @@ export function WebhookCard({
     <Card>
       <div className="mb-4 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-medium">
-          <Webhook size={16} /> Webhooks
+          <Webhook size={16} /> Avisos automáticos (webhooks)
         </h3>
         {webhook && (
           <Badge tone={webhook.active ? "success" : "neutral"}>
@@ -107,7 +107,7 @@ export function WebhookCard({
         <p className="text-xs text-muted-foreground">
           {environment === "production"
             ? "Disponible cuando Producción esté habilitada."
-            : "Generá tus llaves de Sandbox para configurar webhooks."}
+            : "Generá tus llaves de Homologación para configurar webhooks."}
         </p>
       ) : (
         <form

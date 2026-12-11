@@ -17,8 +17,8 @@ function ApiQuickGuide() {
     <div id="como-firmar" className="mt-5 space-y-1.5 rounded-md bg-muted p-3 text-xs">
       <div className="font-medium">Cómo llamar a la API</div>
       <div>
-        Mandá tu Secret Key en un solo header y el body como JSON normal. El ambiente (Sandbox o
-        Producción) lo define la llave.
+        Mandá tu Secret Key en un solo header y el body como JSON normal. El ambiente (Homologación
+        o Producción) lo define la llave.
       </div>
       <pre className="overflow-x-auto rounded bg-card p-2 font-mono text-[11px]">{`curl -X POST ${base}/v1/checkout/links \\
   -H "Authorization: Bearer mp_sec_..." \\
@@ -39,9 +39,9 @@ function ApiQuickGuide() {
         <code>/v1/payments/execute</code>. La tarjeta nunca pasa por tu servidor ni por el nuestro.
       </div>
       <div>
-        En Sandbox las respuestas son simuladas: un <code>payment_token</code> que empieza con{" "}
+        En Homologación las respuestas son simuladas: un <code>payment_token</code> que empieza con{" "}
         <code>tok_rechazo</code> devuelve un rechazo, y los cobros simulados disparan tus webhooks
-        de Sandbox.
+        de Homologación.
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ export function EndpointsCard({
   return (
     <Card>
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-medium">Endpoints disponibles</h3>
+        <h3 className="font-medium">Qué podés hacer con la API</h3>
         <span className="text-xs text-muted-foreground">{ENVIRONMENT_LABEL[environment]}</span>
       </div>
       <div className="divide-y">

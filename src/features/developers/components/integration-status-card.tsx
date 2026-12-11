@@ -23,7 +23,7 @@ export function IntegrationStatusCard({
   return (
     <Card>
       <h3 className="mb-4 flex items-center gap-2 font-medium">
-        <Activity size={16} /> Estado de la integración
+        <Activity size={16} /> Tus pasos
       </h3>
       <div className="space-y-2.5">
         {integrationChecklist(status, hasWebhook).map(([step, done]) => (
@@ -47,7 +47,7 @@ export function IntegrationStatusCard({
       {status === "pending_production" && (
         <p className="mt-3 text-xs text-amber-700">
           Pediste el pase el {formatShortDateTime(integration?.productionRequestedAt)}. MoliPay lo
-          está revisando; mientras tanto el Sandbox sigue funcionando.
+          está revisando; mientras tanto Homologación sigue funcionando.
         </p>
       )}
       {status === "sandbox" && integration?.lastChange?.note?.startsWith("Pase rechazado") && (

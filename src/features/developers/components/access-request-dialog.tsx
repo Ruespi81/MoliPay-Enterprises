@@ -36,7 +36,7 @@ export function AccessRequestDialog({ open, onClose }: { open: boolean; onClose:
       open={open}
       onClose={close}
       title="Solicitar habilitación de APIs"
-      description="MoliPay revisa el perfil de tu cuenta y aprueba el acceso. Con la aprobación vas a poder generar tus llaves de Sandbox y consultar la documentación técnica."
+      description="MoliPay revisa el perfil de tu cuenta y aprueba el acceso. Con la aprobación vas a poder generar tus llaves de Homologación y consultar la documentación técnica."
       submitLabel="Enviar solicitud"
       onSubmit={submit}
       isSubmitting={isSubmitting}

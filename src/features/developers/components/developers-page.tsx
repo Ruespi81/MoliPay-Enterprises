@@ -17,7 +17,7 @@ import {
   environmentAccess,
   statusTone,
 } from "../developers.rules";
-import type { ApiEnvironment } from "../developers.types";
+import type { ApiEnvironment, IntegrationStatus } from "../developers.types";
 import { CredentialsCard } from "./credentials-card";
 import { EndpointsCard } from "./endpoints-card";
 import { IntegrationStatusCard } from "./integration-status-card";
@@ -27,9 +27,25 @@ import { SecretRevealModal, type RevealedSecret } from "./secret-reveal-modal";
 import { WebhookCard } from "./webhook-card";
 
 const ENVIRONMENT_TABS: [ApiEnvironment, string][] = [
-  ["sandbox", "Sandbox (pruebas)"],
+  ["sandbox", "Homologación (pruebas)"],
   ["production", "Producción"],
 ];
+
+/** Que puede hacer la empresa en cada estado, en palabras simples. */
+const STATUS_GUIDE: Partial<Record<IntegrationStatus, { title: string; text: string }>> = {
+  sandbox: {
+    title: "Estás en Homologación: probá sin mover dinero",
+    text: "1) Generá tus llaves de Homologación. 2) Probá con tu sistema: las respuestas son de ejemplo. 3) Cuando funcione, pedí el pase a Producción.",
+  },
+  pending_production: {
+    title: "MoliPay está revisando tu pase a Producción",
+    text: "Podés seguir probando en Homologación. Cuando lo aprueben, generás tus llaves de Producción y operás con dinero real.",
+  },
+  production: {
+    title: "Estás en Producción: operás con dinero real",
+    text: "Usá tus llaves de Producción solo desde tu servidor. Para probar cambios, seguí usando las de Homologación.",
+  },
+};
 
 export function DevelopersPage() {
   const query = useDeveloperPortal({ live: true });
@@ -53,7 +69,10 @@ export function DevelopersPage() {
   if (query.isSuccess && !isApiModuleEnabled(status)) {
     return (
       <>
-        <PageHeader title="API e integraciones" description="Credenciales, webhooks y sandbox" />
+        <PageHeader
+          title="API e integraciones"
+          description="Tus llaves, avisos automáticos y pruebas de la API"
+        />
         <Card className="max-w-xl">
           <h2 className="text-sm font-medium">El módulo de APIs no está habilitado</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -75,7 +94,7 @@ export function DevelopersPage() {
     <>
       <PageHeader
         title="API e integraciones"
-        description="Credenciales, webhooks, sandbox y documentación técnica"
+        description="Conectá tu sistema con MoliPay: tus llaves, los avisos automáticos y el registro de llamadas"
         action={
           <Link
             to="/app/api-docs"
@@ -104,6 +123,15 @@ export function DevelopersPage() {
         {status && <Badge tone={statusTone(status)}>{STATUS_LABEL[status]}</Badge>}
       </div>
 
+      {status && STATUS_GUIDE[status] && (
+        <div className="mb-4 rounded-xl border bg-card px-4 py-3">
+          <div className="text-sm font-semibold">{STATUS_GUIDE[status]!.title}</div>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
+            {STATUS_GUIDE[status]!.text}
+          </p>
+        </div>
+      )}
+
       {query.isError && (
         <ErrorNotice className="mb-4" icon={false}>
           {userMessage(query.error)}
@@ -113,7 +141,8 @@ export function DevelopersPage() {
         <ErrorNotice className="mb-4">
           <span>
             Tu integración está suspendida: {integration?.suspensionReason ?? "consultá a soporte"}.
-            Todas las peticiones se rechazan con 403 hasta que MoliPay la reactive.
+            Mientras tanto, todas las llamadas de tu sistema se rechazan. Escribinos a soporte si
+            necesitás ayuda.
           </span>
         </ErrorNotice>
       )}
@@ -127,26 +156,26 @@ export function DevelopersPage() {
 
       <div className="mb-6 grid gap-4 md:grid-cols-4">
         <Stat
-          label="Requests último mes"
+          label="Llamadas del último mes"
           value={(stats?.requests ?? 0).toLocaleString("es-AR")}
           sub={ENVIRONMENT_LABEL[environment]}
         />
         <Stat
-          label="Tasa de éxito"
+          label="Salieron bien"
           value={
             stats?.successRate != null ? `${String(stats.successRate).replace(".", ",")}%` : "—"
           }
           sub="últimos 30 días"
         />
         <Stat
-          label="Latencia media"
+          label="Tiempo de respuesta"
           value={stats?.averageLatencyMs != null ? `${stats.averageLatencyMs} ms` : "—"}
-          sub={stats?.p95LatencyMs != null ? `P95: ${stats.p95LatencyMs} ms` : "sin datos"}
+          sub={stats?.averageLatencyMs != null ? "promedio por llamada" : "sin datos"}
         />
         <Stat
-          label="Webhooks activos"
+          label="Avisos automáticos activos"
           value={String((portal?.webhooks ?? []).filter((w) => w.active).length)}
-          sub={`${deliveries.filter((d) => d.status === "succeeded").length} OK · ${deliveries.filter((d) => d.status === "retrying").length} reintentando`}
+          sub={`${deliveries.filter((d) => d.status === "succeeded").length} entregados · ${deliveries.filter((d) => d.status === "retrying").length} reintentando`}
         />
       </div>
 

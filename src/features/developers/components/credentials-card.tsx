@@ -48,7 +48,7 @@ export function CredentialsCard({
     try {
       const keys = await generateKeys(environment);
       onSecret({
-        title: isSandbox ? "Llaves de Sandbox" : "Llaves de Producción",
+        title: isSandbox ? "Llaves de Homologación" : "Llaves de Producción",
         rows: [
           ["API Key (X-MoliPay-ApiKey)", keys.apiKey],
           ["Secret Key (firma HMAC)", keys.secretKey],
@@ -68,7 +68,7 @@ export function CredentialsCard({
           <Code2 size={16} /> Credenciales
         </h3>
         <Badge tone={isSandbox ? "warn" : access.productionEnabled ? "success" : "neutral"}>
-          {isSandbox ? "Sandbox" : "Producción"}
+          {isSandbox ? "Homologación" : "Producción"}
         </Badge>
       </div>
       {isLoading ? (
@@ -90,11 +90,11 @@ export function CredentialsCard({
         <p className="text-sm text-muted-foreground">
           {isSandbox
             ? access.canGenerateKeys
-              ? "Tu acceso está aprobado. Generá tus llaves de Sandbox para empezar a probar: no mueven dinero real."
+              ? "Tu acceso está aprobado. Generá tus llaves de Homologación para empezar a probar: no mueven dinero real."
               : "Las llaves se habilitan cuando MoliPay aprueba tu solicitud de acceso."
             : access.productionEnabled
               ? "Producción está habilitada. Generá tus llaves mp_live_ para operar con dinero real."
-              : "Las llaves de Producción se habilitan cuando MoliPay aprueba tu pase. Primero probá en Sandbox."}
+              : "Las llaves de Producción se habilitan cuando MoliPay aprueba tu pase. Primero probá en Homologación."}
         </p>
       )}
       <div className="mt-5 flex flex-wrap gap-2">
@@ -104,7 +104,7 @@ export function CredentialsCard({
             {apiKey
               ? "Rotar claves"
               : isSandbox
-                ? "Generar llaves de Sandbox"
+                ? "Generar llaves de Homologación"
                 : "Generar llaves de Producción"}
           </BtnOutline>
         )}

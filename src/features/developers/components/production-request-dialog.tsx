@@ -35,7 +35,7 @@ export function ProductionRequestDialog({ open, onClose }: { open: boolean; onCl
       open={open}
       onClose={close}
       title="Solicitar pase a producción"
-      description="MoliPay revisa tu integración y habilita las llaves mp_live_ para operar con dinero real. Necesitás al menos una petición exitosa en Sandbox."
+      description="MoliPay revisa tu integración y habilita las llaves mp_live_ para operar con dinero real. Necesitás al menos una petición exitosa en Homologación."
       submitLabel="Enviar solicitud"
       onSubmit={submit}
       isSubmitting={isSubmitting}

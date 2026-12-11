@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  Download,
   ArrowLeft,
   BookOpen,
   FlaskConical,
@@ -13,6 +14,7 @@ import {
   Webhook,
 } from "lucide-react";
 import { paymentsApiUrl } from "@/infrastructure/http/backend-url";
+import { downloadText } from "@/shared/lib/download";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -30,6 +32,7 @@ import {
   type DocField,
   type HttpMethod,
 } from "../api-docs.content";
+import { buildOpenApi } from "../api-docs.openapi";
 import { useDeveloperPortal } from "../developers.hooks";
 import { STATUS_LABEL, isApiModuleEnabled, statusTone } from "../developers.rules";
 import { CodeBlock, RichText } from "./api-docs-code";
@@ -371,12 +374,28 @@ export function ApiDocsPage() {
       title="Documentación de la API"
       description="Integrá tu ERP, CRM o software contable: cobros, links de pago, saldos, movimientos y transferencias"
       action={
-        <Link
-          to="/app/api"
-          className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-4 text-sm font-medium hover:bg-muted"
-        >
-          <ArrowLeft size={14} /> API e integraciones
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              downloadText(
+                "molipay-api-v1.openapi.json",
+                JSON.stringify(buildOpenApi(base), null, 2),
+                "application/json;charset=utf-8",
+              )
+            }
+            title="Para importar en Postman, Insomnia o generar clientes"
+            className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-4 text-sm font-medium hover:bg-muted"
+          >
+            <Download size={14} /> Descargar OpenAPI
+          </button>
+          <Link
+            to="/app/api"
+            className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-4 text-sm font-medium hover:bg-muted"
+          >
+            <ArrowLeft size={14} /> API e integraciones
+          </Link>
+        </div>
       }
     />
   );
@@ -418,7 +437,7 @@ export function ApiDocsPage() {
           <div className="grid gap-2 sm:grid-cols-2 lg:w-[420px]">
             <div className="rounded-md border px-3 py-2">
               <div className="flex items-center gap-1.5 text-xs font-medium">
-                <FlaskConical size={12} /> Sandbox
+                <FlaskConical size={12} /> Homologación
               </div>
               <div className="mt-0.5 text-[11px] text-muted-foreground">
                 Llaves <code className="font-mono">mp_test_</code> · respuestas simuladas
@@ -471,10 +490,10 @@ export function ApiDocsPage() {
                 [
                   [
                     "Generá tus llaves",
-                    "En API e integraciones, generá las llaves de Sandbox y guardá la Secret Key: se muestra una sola vez.",
+                    "En API e integraciones, generá las llaves de Homologación y guardá la Secret Key: se muestra una sola vez.",
                   ],
                   [
-                    "Probá en Sandbox",
+                    "Probá en Homologación",
                     "Las respuestas son de ejemplo y no se mueve dinero. Los cobros simulados disparan tu webhook.",
                   ],
                   [
@@ -498,11 +517,11 @@ export function ApiDocsPage() {
               tabs={[
                 {
                   label: "cURL",
-                  code: `export MOLIPAY_SECRET="mp_sec_xxxxxxxx"\n\ncurl "${base}/v1/balances" \\\n  -H "Authorization: Bearer $MOLIPAY_SECRET"`,
+                  code: `export MOLIPAY_SECRET="mp_sec_xxxxxxxx"\n\ncurl "${base}/v1/ping" \\\n  -H "Authorization: Bearer $MOLIPAY_SECRET"`,
                 },
                 {
                   label: "Node.js",
-                  code: `const res = await fetch("${base}/v1/balances", {\n  headers: { Authorization: \`Bearer \${process.env.MOLIPAY_SECRET}\` },\n});\nconsole.log(await res.json());`,
+                  code: `const res = await fetch("${base}/v1/ping", {\n  headers: { Authorization: \`Bearer \${process.env.MOLIPAY_SECRET}\` },\n});\nconsole.log(await res.json());`,
                 },
               ]}
             />
@@ -510,8 +529,8 @@ export function ApiDocsPage() {
 
           <Section id="ambientes" title="Ambientes" icon={<FlaskConical size={16} />}>
             <p className="text-sm leading-relaxed">
-              El ambiente lo define la credencial, no la URL. Con una llave de Sandbox todas las
-              respuestas son simuladas y no se tocan saldos, ledger ni Payway; la respuesta trae{" "}
+              El ambiente lo define la credencial, no la URL. Con una llave de Homologación todas
+              las respuestas son simuladas y no se tocan saldos, ledger ni Payway; la respuesta trae{" "}
               <code className="font-mono">"sandbox": true</code> y el header{" "}
               <code className="font-mono">X-MoliPay-Ambiente</code>.
             </p>
@@ -607,8 +626,9 @@ export function ApiDocsPage() {
           <Section id="limites" title="Límites y seguridad" icon={<Lock size={16} />}>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
               <li>
-                Cupo por minuto por credencial (por defecto 100 en Sandbox y 1.000 en Producción).
-                Cada respuesta trae <code className="font-mono">X-RateLimit-Limit</code> y{" "}
+                Cupo por minuto por credencial (por defecto 100 en Homologación y 1.000 en
+                Producción). Cada respuesta trae{" "}
+                <code className="font-mono">X-RateLimit-Limit</code> y{" "}
                 <code className="font-mono">X-RateLimit-Remaining</code>; al superarlo recibís 429
                 con <code className="font-mono">Retry-After</code>.
               </li>

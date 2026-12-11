@@ -6,9 +6,14 @@ export function RequestLogsCard({ logs }: { logs: RequestLog[] }) {
   const succeeded = logs.filter((l) => l.status < 400).length;
   return (
     <Card>
-      <h3 className="mb-3 text-sm font-medium">Últimas requests</h3>
+      <h3 className="text-sm font-medium">Últimas llamadas de tu sistema</h3>
+      <p className="mb-3 text-[11px] text-muted-foreground">
+        Verde = salió bien · rojo = rechazada (pasá el mouse para ver el motivo)
+      </p>
       {logs.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Todavía no hay peticiones en este ambiente.</p>
+        <p className="text-xs text-muted-foreground">
+          Tu sistema todavía no hizo llamadas en este ambiente.
+        </p>
       ) : (
         <>
           <div className="divide-y text-xs">
@@ -39,7 +44,7 @@ export function RequestLogsCard({ logs }: { logs: RequestLog[] }) {
             ))}
           </div>
           <div className="mt-2 text-[11px] text-muted-foreground">
-            {succeeded} de {logs.length} exitosas
+            {succeeded} de {logs.length} salieron bien
           </div>
         </>
       )}

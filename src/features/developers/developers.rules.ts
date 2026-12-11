@@ -4,7 +4,7 @@ type Tone = "neutral" | "success" | "warn" | "danger";
 
 export const STATUS_LABEL: Record<IntegrationStatus, string> = {
   pending_validation: "Solicitud en revisión",
-  sandbox: "Sandbox",
+  sandbox: "Homologación",
   pending_production: "Pase a producción en revisión",
   production: "Producción",
   suspended: "Suspendida",
@@ -16,7 +16,7 @@ export const STATUS_DESCRIPTION: Record<IntegrationStatus, string> = {
   pending_validation:
     "Ya solicitaste la habilitación. MoliPay está revisando tu perfil; te avisamos cuando se apruebe y puedas generar tus llaves.",
   sandbox:
-    "Tu acceso está aprobado y el Sandbox activo: podés probar la API sin mover dinero real.",
+    "Tu acceso está aprobado y Homologación activa: podés probar la API sin mover dinero real.",
   pending_production: "Pediste el pase a producción y MoliPay lo está revisando.",
   production: "La API está habilitada en Producción para tu cuenta.",
   suspended: "La API está suspendida para tu cuenta. Consultá a soporte.",
@@ -31,7 +31,7 @@ export function statusTone(status: IntegrationStatus | undefined): Tone {
 }
 
 export const ENVIRONMENT_LABEL: Record<ApiEnvironment, string> = {
-  sandbox: "Sandbox",
+  sandbox: "Homologación",
   production: "Producción",
 };
 
@@ -89,7 +89,7 @@ export function integrationChecklist(
   hasWebhook: boolean,
 ): [string, boolean][] {
   return [
-    ["Acceso aprobado (Sandbox)", isAccessApproved(status) || status === "suspended"],
+    ["Acceso aprobado (Homologación)", isAccessApproved(status) || status === "suspended"],
     ["Pase a producción solicitado", status === "pending_production" || status === "production"],
     ["Producción habilitada", status === "production"],
     ["Webhook configurado", hasWebhook],
