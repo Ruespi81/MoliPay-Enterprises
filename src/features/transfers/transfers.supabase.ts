@@ -18,18 +18,18 @@ export async function listTransferSubaccounts(legajo: string) {
   return (data ?? []).map(withBalances);
 }
 
-/** Lo transferido en el mes en curso. */
+/**
+ * Lo transferido en el mes en curso (mes argentino). Lo calcula la base con la
+ * misma regla que ve el backoffice: transferencias y retiros completados o en
+ * curso, sin rechazados, liberados ni movimientos entre subcuentas propias.
+ */
 export async function getSentThisMonth(legajo: string) {
-  const now = new Date();
-  const { data, error } = await requireSupabase()
-    .from("transactions")
-    .select("monto_operacion, tipo")
-    .eq("legajo", legajo)
-    .gte("fecha", new Date(now.getFullYear(), now.getMonth(), 1).toISOString())
-    .in("tipo", ["transferencia"]);
+  const { data, error } = await requireSupabase().rpc("consumo_transferencias_mes", {
+    p_legajo: legajo,
+  });
   if (error) throw toAppError(error, context);
-  const rows = data ?? [];
-  return { monto: sumDecimals(rows.map((m) => m.monto_operacion)), ops: rows.length };
+  const r = (data ?? {}) as { monto?: number | string; ops?: number };
+  return { monto: sumDecimals([r.monto ?? 0]), ops: Number(r.ops) || 0 };
 }
 
 export async function sendTransferOtp(): Promise<void> {

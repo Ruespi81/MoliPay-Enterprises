@@ -88,13 +88,23 @@ export function kindForDb(identifier: string): IdentifierKind {
   return kind;
 }
 
-/** Client code (legajo) of the logged-in user. Throws when there is no session/client. */
+/** Legajo cached per user id + email: every create used to cost 2 extra round trips. */
+let cachedClientCode: { key: string; legajo: string } | null = null;
+
+/**
+ * Client code (legajo) of the logged-in user. Throws when there is no session/client.
+ * The local session is enough here: the RLS `WITH CHECK` on every table still
+ * validates `cliente_legajo` against the JWT, and an email change changes the key.
+ */
 async function sessionClientCode(): Promise<string> {
   const sb = requireSupabase();
-  const { data: authData, error: authError } = await sb.auth.getUser();
-  if (authError) throw new Error("Sesion expirada. Volve a iniciar sesion.");
-  const email = authData.user?.email;
-  if (!email) throw new Error("Sesion expirada. Volve a iniciar sesion.");
+  const { data: sessionData } = await sb.auth.getSession();
+  const user = sessionData.session?.user;
+  const email = user?.email;
+  if (!user || !email) throw new Error("Sesion expirada. Volve a iniciar sesion.");
+
+  const key = `${user.id}|${email}`;
+  if (cachedClientCode?.key === key) return cachedClientCode.legajo;
 
   const { data: cli, error } = await sb
     .from("clientes")
@@ -103,7 +113,27 @@ async function sessionClientCode(): Promise<string> {
     .maybeSingle();
   if (error) throw new Error(toDataError(error).message);
   if (!cli?.legajo) throw new Error("No encontramos el cliente asociado a tu usuario.");
-  return cli.legajo as string;
+  cachedClientCode = { key, legajo: cli.legajo as string };
+  return cachedClientCode.legajo;
+}
+
+const PAGE_SIZE = 500;
+
+/**
+ * Reads every row in pages. The lists had a fixed `limit(100/200)` and anything
+ * past it silently disappeared from the screen.
+ */
+async function fetchAllRows(
+  build: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>,
+): Promise<Record<string, unknown>[]> {
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await build(from, from + PAGE_SIZE - 1);
+    if (error) fail(error);
+    const page = (data ?? []) as Record<string, unknown>[];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
 }
 
 /**
@@ -150,13 +180,15 @@ export function mapDraft(r: Record<string, unknown>): Draft {
 
 export async function listDrafts(): Promise<Draft[]> {
   const sb = requireSupabase();
-  const { data, error } = await sb
-    .from("transferencias_borrador")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(100);
-  if (error) fail(error);
-  return (data ?? []).map((r) => mapDraft(r as Record<string, unknown>));
+  const rows = await fetchAllRows((from, to) =>
+    sb
+      .from("transferencias_borrador")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map(mapDraft);
 }
 
 export async function createDraft(input: {
@@ -231,14 +263,16 @@ export function mapScheduled(r: Record<string, unknown>): Scheduled {
 
 export async function listScheduledTransfers(): Promise<Scheduled[]> {
   const sb = requireSupabase();
-  const { data, error } = await sb
-    .from("transferencias_programadas")
-    .select("*")
-    .order("fecha_envio", { ascending: true })
-    .order("hora_envio", { ascending: true })
-    .limit(100);
-  if (error) fail(error);
-  return (data ?? []).map((r) => mapScheduled(r as Record<string, unknown>));
+  const rows = await fetchAllRows((from, to) =>
+    sb
+      .from("transferencias_programadas")
+      .select("*")
+      .order("fecha_envio", { ascending: true })
+      .order("hora_envio", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map(mapScheduled);
 }
 
 export async function createScheduledTransfer(input: {
@@ -373,13 +407,15 @@ export function mapFrequentRecipient(r: Record<string, unknown>): FrequentRecipi
 
 export async function listFrequentRecipients(): Promise<FrequentRecipient[]> {
   const sb = requireSupabase();
-  const { data, error } = await sb
-    .from("destinatarios_frecuentes")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) fail(error);
-  return (data ?? []).map((r) => mapFrequentRecipient(r as Record<string, unknown>));
+  const rows = await fetchAllRows((from, to) =>
+    sb
+      .from("destinatarios_frecuentes")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map(mapFrequentRecipient);
 }
 
 export async function createFrequentRecipient(input: {
@@ -465,13 +501,15 @@ export function mapTemplate(r: Record<string, unknown>): Template {
 
 export async function listTemplates(): Promise<Template[]> {
   const sb = requireSupabase();
-  const { data, error } = await sb
-    .from("plantillas_transferencia")
-    .select("*")
-    .order("nombre", { ascending: true })
-    .limit(100);
-  if (error) fail(error);
-  return (data ?? []).map(mapTemplate);
+  const rows = await fetchAllRows((from, to) =>
+    sb
+      .from("plantillas_transferencia")
+      .select("*")
+      .order("nombre", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map(mapTemplate);
 }
 
 export async function createTemplate(input: {
@@ -641,27 +679,19 @@ export async function reserveBdcTransfer(input: {
   return r;
 }
 
-/** Paso 2: el banco aceptó la transferencia -> se contabiliza (idempotente). */
-export async function confirmBdcTransfer(
-  originId: string,
-  statusBdc?: string | null,
-): Promise<void> {
-  const sb = requireSupabase();
-  const { error } = await sb.rpc("confirmar_transferencia_bdc", {
-    p_origin_id: originId,
-    p_estado_bdc: statusBdc ?? null,
-  });
-  if (error) fail(error);
-}
-
-/** El banco nunca recibió la transferencia -> se libera la reserva. */
-export async function cancelBdcTransfer(originId: string, reason?: string): Promise<void> {
-  const sb = requireSupabase();
-  const { error } = await sb.rpc("cancelar_transferencia_bdc", {
-    p_origin_id: originId,
-    p_motivo: reason ?? null,
-  });
-  if (error) fail(error);
+/**
+ * TXID for BDC: up to 22 chars, only [a-zA-Z0-9]. `MOLI${Date.now()}` collided
+ * when two clients (or a double click) hit the same millisecond, and the
+ * idempotent reservation then returned someone else's TXID.
+ * Confirming / releasing the reservation is backend-only (POST /api/bdc/transfers).
+ */
+export function createOriginId(): string {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  let rand = "";
+  for (const b of bytes) rand += alphabet[b % alphabet.length];
+  return `MOLI${Date.now().toString(36)}${rand}`.slice(0, 22);
 }
 // ============================================================================
 // Cotizacion (solo lectura): el destinatario recibe el monto; comision, IVA e

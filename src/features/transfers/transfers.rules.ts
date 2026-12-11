@@ -34,10 +34,10 @@ export function receiptDe(
 }
 
 /**
- /**
-  * 2FA (email OTP) to confirm a single transfer.
+ * 2FA (email OTP) to confirm a single transfer. The database enforces it too
+ * (`_otp_transferencia_requerido`): keep both switches in sync.
  */
-export const OTP_ENABLED: boolean = false;
+export const OTP_ENABLED: boolean = true;
 
 /** Badge color per scheduled-transfer status (executed = green). */
 export const STATUS_TONE: Record<string, "neutral" | "success" | "warn" | "danger"> = {

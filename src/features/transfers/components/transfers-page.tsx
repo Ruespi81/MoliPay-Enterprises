@@ -147,9 +147,8 @@ export function TransfersPage() {
                 confirm={confirm}
                 setConfirm={setConfirm}
                 onOtpRequired={async (payload) => {
-                  // 2FA disabled (OTP_ENABLED = false): the transfer runs straight away.
-                  // To restore the OTP step set OTP_ENABLED to true at the top of this file.
-                  //
+                  // 2FA by email: the database also requires a verified code to create
+                  // the transfer (trigger transactions_otp_transferencia).
                   if (OTP_ENABLED) {
                     await openOtp(payload);
                     return;

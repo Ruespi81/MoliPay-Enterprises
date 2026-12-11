@@ -116,16 +116,10 @@ export async function validateRecipient(
   try {
     info = await createBdcClient().infoCuenta(raw);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return {
-      status: "timeout",
-      ok: false,
-      kind,
-      identifier: raw,
-      provider,
-      errorMessage: `No se pudo consultar al banco: ${msg}`,
-      validatedAt,
-    };
+    // El banco no responde (caido, URL cambiada, respuesta no JSON): se valida
+    // con la validacion interna para que la pantalla siga funcionando.
+    console.warn("[bdc] consulta de cuenta no disponible, se usa la validacion interna:", e);
+    return recipientValidator.validate({ identifier: raw, kind });
   }
 
   if (info?.statusCode !== 0) {

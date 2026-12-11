@@ -91,7 +91,11 @@ export function ScheduleTransferForm(props: {
                   subcuentaOrigen: subaccountOrigin,
                   monto: moneyInputToNumber(amount),
                   concepto: concept,
-                  fechaEnvio: date || new Date().toISOString().slice(0, 10),
+                  fechaEnvio:
+                    date ||
+                    new Date().toLocaleDateString("en-CA", {
+                      timeZone: "America/Argentina/Buenos_Aires",
+                    }),
                   horaEnvio: hour,
                 };
                 // Editing: overwrites the existing scheduled transfer. Otherwise creates a new one.

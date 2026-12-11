@@ -5,8 +5,7 @@ import { userMessage } from "@/shared/lib/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type StepTransfer } from "@/features/transfers/transfer-ui.types";
 import {
-  cancelBdcTransfer,
-  confirmBdcTransfer,
+  createOriginId,
   createTemplate,
   deleteTemplate,
   listDrafts,
@@ -25,7 +24,7 @@ import { onlyDigits } from "@/shared/lib/text";
 import { isPermissionError, toDataError } from "@/infrastructure/supabase/errors";
 import { toast } from "sonner";
 import { formatMoney } from "@/shared/lib/format";
-import { canTransferBdc, createBdcClient, type BdcAccount } from "@/features/transfers/bdc";
+import { canTransferBdc, createBdcClient } from "@/features/transfers/bdc";
 import { detectIdentifierKind } from "@/features/transfers/recipient-validation";
 import { executeTransfer } from "@/features/transfers/transfer-orchestrator";
 import {
@@ -272,19 +271,10 @@ export function useTransfersPage() {
             "El cliente/empresa no tiene CUIT cargado. No se puede enviar la transferencia al banco.",
           );
 
-        const from: BdcAccount = {
-          address: cbuOrigin,
-          personId: cuitOrigin,
-        };
-        const cuitDestination = onlyDigits(payload.destinatarioCuit);
-        if (!cuitDestination)
+        if (!onlyDigits(payload.destinatarioCuit))
           throw new Error("El destinatario no tiene CUIT validado por el banco.");
-        const to: BdcAccount = {
-          address: payload.destinatarioCbu,
-          personId: cuitDestination,
-        };
 
-        const originId = `MOLI${Date.now()}`; // BDC exige <=22 chars y solo [a-zA-Z0-9]
+        const originId = createOriginId();
 
         // 1) Reservar ANTES de enviar: si no alcanza (monto + comisión + IVA) falla
         //    acá y el banco nunca recibe el pedido.
@@ -303,48 +293,22 @@ export function useTransfersPage() {
         const tax = Number(reserve.impuesto);
         const taxes = parseTaxes(reserve.taxes);
 
-        // 2) Enviar. Si el pedido falla se pregunta al banco antes de liberar la
-        //    reserva: un timeout puede haber ejecutado igual la transferencia.
-        let envioMessage: string | undefined;
+        // 2) El backend envía la transferencia reservada y la contabiliza. Origen,
+        //    destino y monto salen de la reserva; solo el backend libera fondos, y
+        //    solo si el banco confirma que no la tiene.
         setProcessing({ paso: "envio", monto: payload.monto });
-        try {
-          await bdc.autenticar();
-          const envio = await bdc.transferir({
-            originId,
-            desde: from,
-            hasta: to,
-            importe: payload.monto,
-            descripcion: payload.concepto || "Transferencia MoliPlay",
-          });
-          envioMessage = envio.message;
-        } catch (e) {
-          const existe = await bdc.consultarTransferencia(originId).then(
-            (r) => Boolean(r?.data),
-            () => false,
-          );
-          if (!existe) {
-            await cancelBdcTransfer(originId, toDataError(e).message).catch(() => {});
-            throw e;
-          }
-        }
+        const envio = await bdc.enviarReservada(originId, payload.concepto || "Transferencia MoliPlay");
+        const envioMessage = envio.message;
+        const status = envio.estado ?? "";
 
-        let status = "";
-        try {
-          const consulta = await bdc.consultarTransferencia(originId);
-          status = consulta?.data?.estado ?? "";
-        } catch {
-          // la consulta de estado es informativa: no frená la operación
-        }
-
-        // 3) Contabilizar: retenido -> banco + comisión + IVA. Idempotente por TXID.
-        //    Si falla, el dinero ya salió y queda reservado (retenido): se avisa
-        //    para confirmarlo desde backoffice, nunca se libera.
         setProcessing({ paso: "confirmacion", monto: payload.monto });
-        try {
-          await confirmBdcTransfer(originId, status || null);
-        } catch (e) {
+        if (envio.outcome === "pending") {
+          toast.warning(
+            `${envio.message ?? "El banco no confirmó la transferencia."} TXID: ${originId}`,
+          );
+        } else if (envio.ledgerError) {
           toast.error(
-            `Transferencia enviada al banco, pero no se pudo contabilizar: ${toDataError(e).message}. Los fondos quedan retenidos; avisá a soporte con el TXID ${originId}.`,
+            `Transferencia enviada al banco, pero no se pudo contabilizar: ${envio.ledgerError}. Los fondos quedan retenidos; avisá a soporte con el TXID ${originId}.`,
           );
         }
 

@@ -5,7 +5,8 @@
  * `Molipay-backend` (`VITE_BDC_BACKEND_URL`), where the credentials, the token
  * and the X-SIGNATURE live.
  */
-import { getBdcConfig, type BdcConfig, type BdcAccount } from "@/features/transfers/bdc/config";
+import { getBdcConfig, type BdcConfig } from "@/features/transfers/bdc/config";
+import { requireSupabase } from "@/infrastructure/supabase/client";
 
 export class BdcError extends Error {
   readonly statusCode: number | null;
@@ -50,16 +51,15 @@ export type BdcAccountInfoData = {
 
 export type BdcResult = BdcEnvelope;
 
-export type BdcTransferInput = {
-  /** Caller-provided id: used to look it up and avoid duplicates. */
-  originId: string;
-  desde: BdcAccount;
-  hasta: BdcAccount;
-  /** At most 2 decimals (per the API docs). */
-  importe: number;
-  descripcion?: string;
-  concepto?: string;
-  moneda?: string;
+/** Result of sending a reserved transfer (POST /transfers). */
+export type BdcSendResult = {
+  ok: boolean;
+  /** posted = sent and booked; pending = bank state unknown, funds stay retained. */
+  outcome: "posted" | "pending";
+  estado?: string;
+  message?: string;
+  /** Sent to the bank but the ledger could not book it (funds stay retained). */
+  ledgerError?: string | null;
 };
 
 export type BdcTransferStatus = {
@@ -94,6 +94,10 @@ export class BdcClient {
 
     const url = `${this.cfg.backendUrl}${path}`;
     const headers: Record<string, string> = { accept: "application/json" };
+    // The backend requires the portal session on /accounts/info and /transfers.
+    const { data: session } = await requireSupabase().auth.getSession();
+    const token = session.session?.access_token;
+    if (token) headers.authorization = `Bearer ${token}`;
     const serializado = body === undefined ? undefined : JSON.stringify(body);
     if (serializado !== undefined) headers["content-type"] = "application/json";
 
@@ -154,56 +158,17 @@ export class BdcClient {
     return this.callBackend<BdcAccountInfoData>("GET", `/accounts/info/${encodeURIComponent(d)}`);
   }
 
-  // 4) POST /movements/transfer-request
-  async transferir(input: BdcTransferInput): Promise<BdcResult> {
-    const { originId, desde: from, hasta: to, importe: amount, descripcion = "" } = input;
-    const currency = input.moneda ?? "032";
-    const concept = input.concepto ?? "VAR";
-
-    if (!originId) throw new BdcError("Falta originId.", { statusCode: -1 });
-    if (originId.length > 22 || !/^[a-zA-Z0-9]+$/.test(originId)) {
-      throw new BdcError(
-        `originId inválido: "${originId}". BDC exige hasta 22 caracteres y solo letras y números (sin guiones ni guiones bajos).`,
-        { statusCode: -1 },
-      );
+  // 4) POST /movements/transfer-request — the backend sends a transfer already
+  //    reserved with `reservar_transferencia_bdc`; origin, destination and amount
+  //    come from that reservation, not from the browser.
+  async enviarReservada(originId: string, descripcion?: string): Promise<BdcSendResult> {
+    if (!originId || originId.length > 22 || !/^[a-zA-Z0-9]+$/.test(originId)) {
+      throw new BdcError(`originId inválido: "${originId}".`, { statusCode: -1 });
     }
-    if (!from?.address || !from?.personId) {
-      throw new BdcError("Falta la cuenta de ORIGEN (CBU/CVU y CUIT).", { statusCode: -1 });
-    }
-    if (!to?.address || !to?.personId) {
-      throw new BdcError("Falta la cuenta de DESTINO (CBU/CVU y CUIT).", { statusCode: -1 });
-    }
-    if (!Number.isFinite(amount) || amount <= 0) {
-      throw new BdcError(`Importe invalido: ${amount}`, { statusCode: -1 });
-    }
-    const decimales = (String(amount).split(".")[1] ?? "").length;
-    if (decimales > 2) {
-      throw new BdcError("El importe debe tener 2 decimales como maximo (ej: 123.23).", {
-        statusCode: -1,
-      });
-    }
-
-    const payload = {
+    return this.callBackend("POST", "/transfers", {
       originId,
-      from: {
-        addressType: from.addressType ?? "CBU_CVU",
-        address: from.address,
-        owner: { personIdType: from.personIdType ?? "CUI", personId: from.personId },
-      },
-      to: {
-        addressType: to.addressType ?? "CBU_CVU",
-        address: to.address,
-        owner: { personIdType: to.personIdType ?? "CUI", personId: to.personId },
-      },
-      body: {
-        currencyId: currency,
-        amount: amount,
-        description: String(descripcion),
-        concept: concept,
-      },
-    };
-
-    return this.callBackend("POST", "/transfers", payload);
+      description: descripcion?.slice(0, 140),
+    }) as unknown as Promise<BdcSendResult>;
   }
 
   // 5) GET /movements/transfer-request/{originId}
