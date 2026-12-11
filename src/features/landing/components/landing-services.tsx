@@ -102,12 +102,13 @@ const BRAND_BLUE = "text-[#2F4BD8]";
 export function Services() {
   return (
     <section id="servicios" className="border-t border-border bg-[#EEF1F8]">
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
+      {/* Mas ancho que el resto de la landing: las cards necesitan lugar para su texto. */}
+      <div className="mx-auto max-w-[1400px] px-3 py-20 sm:px-4 md:py-28 lg:px-6">
         <Eyebrow tone="accent">Servicios</Eyebrow>
         <h2 className="mt-4 text-[clamp(2rem,3.5vw,3rem)] font-semibold leading-[1.1] text-[#0B1437]">
           Nuestros servicios
         </h2>
-        <div className="mt-10 grid grid-cols-1 gap-5 md:mt-12 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 md:mt-12 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
           {SERVICES.map((s) => (
             <article
               key={s.tag}
@@ -119,7 +120,7 @@ export function Services() {
                 loading="lazy"
                 className="aspect-[1100/666] w-full object-cover"
               />
-              <div className="-mt-3 flex flex-1 flex-col rounded-t-xl bg-white px-5 pb-5 pt-4">
+              <div className="-mt-3 flex flex-1 flex-col rounded-t-xl bg-white px-6 pb-6 pt-5">
                 <span className="inline-flex w-fit rounded-full bg-[#FFE4E8] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#C2102A]">
                   {s.tag}
                 </span>
@@ -131,12 +132,12 @@ export function Services() {
                 <p className={`mt-1.5 text-sm font-semibold leading-snug ${BRAND_BLUE}`}>
                   {s.lead}
                 </p>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#4A5578]">{s.body}</p>
-                <ul className="mt-auto grid grid-cols-3 gap-2 pt-5">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#4A5578]">{s.body}</p>
+                <ul className="mt-auto flex flex-wrap gap-2 pt-5">
                   {s.features.map((f, i) => (
                     <li
                       key={f}
-                      className="flex min-w-0 items-center gap-1.5 rounded-md bg-[#F3F5FB] px-2 py-2 text-[11px] font-semibold leading-tight text-[#0B1437]"
+                      className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#F3F5FB] py-1.5 pl-1.5 pr-2.5 text-xs font-semibold text-[#0B1437]"
                     >
                       <span
                         className={`grid h-5 w-5 shrink-0 place-items-center rounded-[5px] text-white ${

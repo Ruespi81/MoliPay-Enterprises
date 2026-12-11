@@ -9800,6 +9800,25 @@ export type Database = {
         };
         Returns: Json;
       };
+      resumen_cliente: {
+        Args: { p_desde: string; p_hasta: string; p_legajo?: string };
+        Returns: Json;
+      };
+      operaciones_cliente: {
+        Args: { p_desde: string; p_hasta: string; p_legajo?: string };
+        Returns: {
+          id_txn: string;
+          tipo: string;
+          monto: number;
+          dia: string;
+          fecha: string;
+          estado: string;
+        }[];
+      };
+      consumo_transferencias_mes: {
+        Args: { p_legajo?: string };
+        Returns: Json;
+      };
       reservar_transferencia_bdc: {
         Args: {
           p_concepto?: string;

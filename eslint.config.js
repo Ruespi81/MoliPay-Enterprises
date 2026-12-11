@@ -5,6 +5,34 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+// Reglas de arquitectura (docs/architecture/README.md).
+const noDataInUi = {
+  files: ["src/**/components/**/*.tsx", "src/routes/**/*.tsx"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          { group: ["@supabase/*"], message: "Supabase solo se usa en infrastructure/ y *.supabase.ts." },
+          {
+            group: ["@/infrastructure/supabase/client"],
+            importNames: ["requireSupabase", "supabase"],
+            message: "Las pantallas no llaman a Supabase: usá *.hooks.ts y *.supabase.ts de la feature.",
+          },
+        ],
+      },
+    ],
+    "no-restricted-globals": ["error", { name: "confirm", message: "Usá useConfirm()." }, { name: "alert", message: "Usá toast." }],
+  },
+};
+const noBarrelsNoLogs = {
+  files: ["src/**/*.{ts,tsx}"],
+  rules: {
+    "no-console": ["error", { allow: ["warn", "error"] }],
+    "@typescript-eslint/no-explicit-any": "warn",
+  },
+};
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi"] },
   {
@@ -37,4 +65,6 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  noDataInUi,
+  noBarrelsNoLogs,
 );

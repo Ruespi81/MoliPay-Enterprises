@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { DemoModeProvider } from "@/app/demo-mode";
 import { Toaster } from "@/shared/ui/sonner";
 import ogImageSrc from "@/assets/miniatura.png";
+import faviconSrc from "@/assets/favicon.svg";
 import { ConfirmProvider } from "@/shared/ui/confirm-provider";
 
 function NotFoundComponent() {
@@ -96,6 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Soluciones financieras digitales para empresas, consorcios y administradores.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:locale", content: "es_AR" },
       { name: "twitter:title", content: "MoliPay — Plataforma de pagos digitales" },
       {
         name: "twitter:description",
@@ -109,6 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/svg+xml", href: faviconSrc },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -125,7 +128,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="es">
       <head>
         <HeadContent />
       </head>

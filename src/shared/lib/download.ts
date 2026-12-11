@@ -22,6 +22,18 @@ export function downloadText(
   downloadBlob(filename, new Blob([text], { type: mimeType }));
 }
 
+/** Descarga varias tablas como una planilla .xlsx con una hoja por tabla. */
+export function downloadXlsxSheets(
+  filename: string,
+  sheets: { name: string; rows: Record<string, unknown>[] }[],
+): void {
+  const workbook = XLSX.utils.book_new();
+  for (const s of sheets) {
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(s.rows), s.name);
+  }
+  XLSX.writeFile(workbook, filename);
+}
+
 /** Descarga filas (una columna por clave) como planilla .xlsx de una hoja. */
 export function downloadXlsx(
   filename: string,

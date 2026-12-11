@@ -28,7 +28,6 @@ import { Route as AppEcommerceRouteImport } from './routes/app.ecommerce'
 import { Route as AppHistorialRouteImport } from './routes/app.historial'
 import { Route as AppLinkPagoRouteImport } from './routes/app.link-pago'
 import { Route as AppLiquidacionesRouteImport } from './routes/app.liquidaciones'
-import { Route as AppMisComerciosRouteImport } from './routes/app.mis-comercios'
 import { Route as AppSeguridadRouteImport } from './routes/app.seguridad'
 import { Route as AppServiciosRouteImport } from './routes/app.servicios'
 import { Route as AppSubcuentasRouteImport } from './routes/app.subcuentas'
@@ -153,11 +152,6 @@ const AppLinkPagoRoute = AppLinkPagoRouteImport.update({
 const AppLiquidacionesRoute = AppLiquidacionesRouteImport.update({
   id: '/liquidaciones',
   path: '/liquidaciones',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMisComerciosRoute = AppMisComerciosRouteImport.update({
-  id: '/mis-comercios',
-  path: '/mis-comercios',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSeguridadRoute = AppSeguridadRouteImport.update({
@@ -333,7 +327,6 @@ export interface FileRoutesByFullPath {
   '/app/historial': typeof AppHistorialRoute
   '/app/link-pago': typeof AppLinkPagoRouteWithChildren
   '/app/liquidaciones': typeof AppLiquidacionesRoute
-  '/app/mis-comercios': typeof AppMisComerciosRoute
   '/app/seguridad': typeof AppSeguridadRoute
   '/app/servicios': typeof AppServiciosRoute
   '/app/subcuentas': typeof AppSubcuentasRoute
@@ -383,7 +376,6 @@ export interface FileRoutesByTo {
   '/app/historial': typeof AppHistorialRoute
   '/app/link-pago': typeof AppLinkPagoRouteWithChildren
   '/app/liquidaciones': typeof AppLiquidacionesRoute
-  '/app/mis-comercios': typeof AppMisComerciosRoute
   '/app/seguridad': typeof AppSeguridadRoute
   '/app/servicios': typeof AppServiciosRoute
   '/app/subcuentas': typeof AppSubcuentasRoute
@@ -436,7 +428,6 @@ export interface FileRoutesById {
   '/app/historial': typeof AppHistorialRoute
   '/app/link-pago': typeof AppLinkPagoRouteWithChildren
   '/app/liquidaciones': typeof AppLiquidacionesRoute
-  '/app/mis-comercios': typeof AppMisComerciosRoute
   '/app/seguridad': typeof AppSeguridadRoute
   '/app/servicios': typeof AppServiciosRoute
   '/app/subcuentas': typeof AppSubcuentasRoute
@@ -490,7 +481,6 @@ export interface FileRouteTypes {
     | '/app/historial'
     | '/app/link-pago'
     | '/app/liquidaciones'
-    | '/app/mis-comercios'
     | '/app/seguridad'
     | '/app/servicios'
     | '/app/subcuentas'
@@ -540,7 +530,6 @@ export interface FileRouteTypes {
     | '/app/historial'
     | '/app/link-pago'
     | '/app/liquidaciones'
-    | '/app/mis-comercios'
     | '/app/seguridad'
     | '/app/servicios'
     | '/app/subcuentas'
@@ -592,7 +581,6 @@ export interface FileRouteTypes {
     | '/app/historial'
     | '/app/link-pago'
     | '/app/liquidaciones'
-    | '/app/mis-comercios'
     | '/app/seguridad'
     | '/app/servicios'
     | '/app/subcuentas'
@@ -781,13 +769,6 @@ declare module '@tanstack/react-router' {
       path: '/liquidaciones'
       fullPath: '/app/liquidaciones'
       preLoaderRoute: typeof AppLiquidacionesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/mis-comercios': {
-      id: '/app/mis-comercios'
-      path: '/mis-comercios'
-      fullPath: '/app/mis-comercios'
-      preLoaderRoute: typeof AppMisComerciosRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/seguridad': {
@@ -1066,7 +1047,6 @@ interface AppRouteChildren {
   AppHistorialRoute: typeof AppHistorialRoute
   AppLinkPagoRoute: typeof AppLinkPagoRouteWithChildren
   AppLiquidacionesRoute: typeof AppLiquidacionesRoute
-  AppMisComerciosRoute: typeof AppMisComerciosRoute
   AppSeguridadRoute: typeof AppSeguridadRoute
   AppServiciosRoute: typeof AppServiciosRoute
   AppSubcuentasRoute: typeof AppSubcuentasRoute
@@ -1085,7 +1065,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppHistorialRoute: AppHistorialRoute,
   AppLinkPagoRoute: AppLinkPagoRouteWithChildren,
   AppLiquidacionesRoute: AppLiquidacionesRoute,
-  AppMisComerciosRoute: AppMisComerciosRoute,
   AppSeguridadRoute: AppSeguridadRoute,
   AppServiciosRoute: AppServiciosRoute,
   AppSubcuentasRoute: AppSubcuentasRoute,

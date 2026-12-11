@@ -365,6 +365,14 @@ export function WizardNav({
 
 /* ============ FileUpload ============ */
 
+/** Tipos que aceptan las cargas de documentos (crear-cliente / subir-documento). */
+const UPLOAD_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+];
+
 export function FileUpload({
   label,
   hint,
@@ -383,6 +391,12 @@ export function FileUpload({
 
   const handle = (file: File | null) => {
     if (!file) return;
+    // El arrastre no respeta `accept`: el tipo se controla igual (mismo criterio que el servidor).
+    const allowed = UPLOAD_TYPES.filter((t) => accept.includes("pdf") || t !== "application/pdf");
+    if (!allowed.includes(file.type.toLowerCase())) {
+      alert("Formato no admitido. Usá JPG, PNG o WEBP" + (accept.includes("pdf") ? ", o PDF." : "."));
+      return;
+    }
     if (file.size > 8 * 1024 * 1024) {
       alert("El archivo supera el máximo de 8 MB.");
       return;

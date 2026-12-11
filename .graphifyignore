@@ -1,0 +1,49 @@
+# Graphify: exclusiones para el grafo de MoliPay-Enterprises (L1, AST --code-only).
+# .gitignore ya se aplica antes que este archivo; aqui solo se excluye MAS.
+
+# Dependencias y salidas de build
+node_modules/
+dist/
+dist-ssr/
+build/
+.output/
+.vinxi/
+.nitro/
+.vercel/
+.wrangler/
+.tanstack/
+.expo/
+.lovable/
+
+# Salidas de Graphify (propias y del grafo global)
+graphify-out/
+
+# Secretos y configuracion local
+.env
+.env.*
+.dev.vars
+supabase/.temp/
+
+# Migraciones: la fuente de verdad del esquema es molipay-admin (capa L2)
+supabase/migrations/
+
+# Carpeta vacia sin contenido arquitectonico
+aaa/
+
+# Binarios, datos y temporales
+*.zip
+*.xlsx
+*.xls
+*.csv
+*.png
+*.jpg
+*.jpeg
+*.jfif
+*.gif
+*.webp
+*.ico
+*.pdf
+*.log
+*.tmp
+bun.lock
+package-lock.json
