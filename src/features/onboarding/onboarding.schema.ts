@@ -38,6 +38,24 @@ const cuitField = (requiredMessage: string, label: string) =>
         });
     });
 
+const issue = (ctx: z.RefinementCtx, path: string, message: string) =>
+  ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+
+export type CrossIssue = { path: string; message: string };
+
+/** Reglas que cruzan campos de la persona fisica: DNI de 7 u 8 digitos y que coincida con el CUIL. */
+export function personalDataIssues(v: Partial<Record<string, unknown>>): CrossIssue[] {
+  const out: CrossIssue[] = [];
+  const doc = String(v.documentNumber ?? "");
+  const cuit = String(v.cuit ?? "");
+  if (v.documentType !== "DNI" || !doc) return out;
+  if (!/^\d{7,8}$/.test(onlyDigits(doc)) || /[^\d.\s]/.test(doc))
+    out.push({ path: "documentNumber", message: "El DNI tiene 7 u 8 dígitos" });
+  else if (onlyDigits(cuit).length === 11 && !cuitMatchesDocument(cuit, doc))
+    out.push({ path: "documentNumber", message: "No coincide con el CUIT/CUIL" });
+  return out;
+}
+
 export const personalDataSchema = z.object({
   firstName: requiredText("Ingresá tu nombre"),
   lastName: requiredText("Ingresá tu apellido"),
@@ -50,6 +68,8 @@ export const personalDataSchema = z.object({
   occupation: requiredText("Seleccioná una ocupación"),
   fundsOrigin: requiredText("Seleccioná el origen de fondos"),
   isPep: z.boolean(),
+}).superRefine((v, ctx) => {
+  for (const i of personalDataIssues(v)) issue(ctx, i.path, i.message);
 });
 export type PersonalDataValues = z.output<typeof personalDataSchema>;
 
@@ -76,11 +96,6 @@ const phoneField = requiredText("Requerido").refine(
   (v) => /^\d{8,15}$/.test(onlyDigits(v)),
   "Ingresá el teléfono con código de área (8 a 15 dígitos)",
 );
-
-const issue = (ctx: z.RefinementCtx, path: string, message: string) =>
-  ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
-
-export type CrossIssue = { path: string; message: string };
 
 /**
  * Reglas que cruzan campos de la empresa (las mismas que _company_profile_check).
@@ -279,6 +294,15 @@ export const companyPersonSchema = z.object({
   documentNumber: requiredText("Requerido"),
   birthDate: requiredText("Requerido"),
   isPep: requiredText("Requerido"),
+}).superRefine((v, ctx) => {
+  // Beneficiario final: las mismas reglas de identidad que el representante.
+  if (
+    v.documentType === "DNI" &&
+    onlyDigits(v.taxId).length === 11 &&
+    !cuitMatchesDocument(v.taxId, v.documentNumber)
+  )
+    issue(ctx, "documentNumber", "No coincide con el CUIT/CUIL");
+  if (!isAdult(v.birthDate)) issue(ctx, "birthDate", "Tiene que ser mayor de edad");
 });
 export type CompanyPersonValues = z.output<typeof companyPersonSchema>;
 

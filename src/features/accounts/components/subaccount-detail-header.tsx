@@ -1,5 +1,4 @@
 import { Pencil, Trash2, Lock, Pause, X } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/shared/ui/badge";
 import { Input } from "@/shared/ui/form-controls";
 
@@ -9,6 +8,7 @@ export function SubaccountDetailHeader({
   confirmAction,
   sub,
   onChangeStatus,
+  onDelete,
   editEmail,
   emailVal,
   setEmailVal,
@@ -18,6 +18,7 @@ export function SubaccountDetailHeader({
   | "confirmAction"
   | "sub"
   | "onChangeStatus"
+  | "onDelete"
   | "editEmail"
   | "emailVal"
   | "setEmailVal"
@@ -47,15 +48,7 @@ export function SubaccountDetailHeader({
             <Pause size={13} />
           </button>
           <button
-            onClick={async () => {
-              if (
-                await confirmAction(
-                  "eliminar esta subcuenta",
-                  "Esta accion es irreversible. Todos los fondos seran transferidos a la cuenta madre.",
-                )
-              )
-                toast.success("Subcuenta eliminada (demo)");
-            }}
+            onClick={onDelete}
             className="h-7 w-7 inline-flex items-center justify-center rounded-md border bg-card hover:bg-red-50 hover:text-red-600 transition text-muted-foreground"
             title="Eliminar subcuenta"
           >

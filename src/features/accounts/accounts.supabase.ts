@@ -3,7 +3,7 @@ import { toAppError } from "@/infrastructure/supabase/errors";
 import { callRpc } from "@/infrastructure/supabase/rpc";
 import { parseEnumMap } from "@/shared/lib/enum";
 import { moneyFromDecimal, toDecimalString } from "@/shared/lib/money";
-import type { AccountsRepository } from "./accounts.repository";
+import { SUBACCOUNT_MOVEMENTS_LIMIT, type AccountsRepository } from "./accounts.repository";
 import type {
   Subaccount,
   SubaccountInput,
@@ -145,7 +145,7 @@ export function createSupabaseAccountsRepository(): AccountsRepository {
         .select("tipo, monto_operacion, cvu, id_txn, fecha")
         .or(filter)
         .order("fecha", { ascending: false })
-        .limit(200);
+        .limit(SUBACCOUNT_MOVEMENTS_LIMIT);
       if (signal) query = query.abortSignal(signal);
       const { data, error } = await query;
       if (error) throw toAppError(error, { ...context, operation: "transactions" });

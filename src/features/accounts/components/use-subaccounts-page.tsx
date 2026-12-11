@@ -154,6 +154,12 @@ export function useSubaccountsPage() {
 
   const onDelete = async () => {
     if (!confirmDelete?.id) return;
+    // Con plata adentro no se borra: se perderia el saldo (no hay traspaso automatico).
+    if (confirmDelete.disp.cents !== 0 || confirmDelete.ret.cents !== 0) {
+      toast.error("La subcuenta tiene saldo: transferilo a otra cuenta antes de eliminarla.");
+      setConfirmDelete(null);
+      return;
+    }
     try {
       await actions.remove(confirmDelete.id);
       toast.success("Subcuenta eliminada");

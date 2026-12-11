@@ -150,17 +150,18 @@ export function PaymentLinksDashboardPage({ channel }: { channel: SalesChannel }
     downloadXlsx(
       copy.file + "-dashboard-" + label + ".xlsx",
       [
-        { Metrica: "Total aprobado", Valor: formatARS(metrics.totalApproved) },
+        { Metrica: "Total aprobado", Valor: metrics.totalApproved },
         { Metrica: "Transacciones totales", Valor: metrics.totalTx },
         { Metrica: "Pendientes", Valor: metrics.pending },
         { Metrica: "Rechazadas", Valor: metrics.rejected },
         { Metrica: "Reembolsos", Valor: metrics.refunds },
-        { Metrica: "Tasa de conversion", Valor: metrics.conversionRate + "%" },
-        { Metrica: "Ticket promedio", Valor: formatARS(metrics.avgTicket) },
-        ...linkData.map((d) => ({ Metrica: "Monto " + d.name, Valor: formatARS(d.amount) })),
+        { Metrica: "Tasa de conversión (%)", Valor: Number(metrics.conversionRate) },
+        { Metrica: "Ticket promedio", Valor: metrics.avgTicket },
+        ...linkData.map((d) => ({ Metrica: "Monto " + d.name, Valor: d.amount })),
       ],
       { sheetName: copy.title },
     );
+    toast.success("Excel descargado");
   };
 
   const exportPDF = () => {
@@ -170,6 +171,7 @@ export function PaymentLinksDashboardPage({ channel }: { channel: SalesChannel }
     const body = kpis.map((k) => [k.label, k.value]);
     (doc as any).autoTable({ startY: 38, head: [["Metrica", "Valor"]], body });
     doc.save(copy.file + "-dashboard-" + label + ".pdf");
+    toast.success("PDF descargado");
   };
 
   return (

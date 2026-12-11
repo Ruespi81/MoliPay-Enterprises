@@ -18,6 +18,7 @@ export function SubaccountMovementsSection({
   filtMoves,
   allMoves,
   loadingMoves,
+  truncatedMoves,
 }: Pick<
   SubaccountDetailModalVm,
   | "onVerHistory"
@@ -31,6 +32,7 @@ export function SubaccountMovementsSection({
   | "filtMoves"
   | "allMoves"
   | "loadingMoves"
+  | "truncatedMoves"
 >) {
   return (
     <section>
@@ -86,6 +88,12 @@ export function SubaccountMovementsSection({
         </div>
       )}
 
+      {truncatedMoves && (
+        <p className="mb-2 text-[11px] text-amber-700">
+          Se muestran los últimos {allMoves.length} movimientos; los totales, la búsqueda y el
+          reporte cubren solo estos. Para el historial completo usá Movimientos.
+        </p>
+      )}
       <div className="max-h-[280px] overflow-y-auto border rounded-lg divide-y">
         {loadingMoves ? (
           <TableSkeleton label="Cargando movimientos…" rows={5} />

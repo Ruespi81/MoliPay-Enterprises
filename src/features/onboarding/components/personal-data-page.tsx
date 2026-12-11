@@ -27,7 +27,11 @@ import {
   COUNTRIES,
   DOCUMENT_TYPES,
 } from "../onboarding.rules";
-import { PERSONAL_DATA_STEP_FIELDS, personalDataSchema } from "../onboarding.schema";
+import {
+  PERSONAL_DATA_STEP_FIELDS,
+  personalDataIssues,
+  personalDataSchema,
+} from "../onboarding.schema";
 import { BackToLoginLink } from "./back-to-login-link";
 
 const STEPS = ["Datos personales", "Información financiera", "Validación final"];
@@ -94,6 +98,12 @@ export function PersonalDataPage() {
 
   const next = async () => {
     if (!(await form.trigger(PERSONAL_DATA_STEP_FIELDS[step]))) return;
+    // DNI/CUIL: se avisa en el paso, no recien al final.
+    if (step === 0) {
+      const cross = personalDataIssues(form.getValues());
+      for (const i of cross) form.setError(i.path as never, { type: "custom", message: i.message });
+      if (cross.length > 0) return;
+    }
     // El CUIT/CUIL de otra cuenta se avisa aca, no al enviar el alta.
     if (step === 0 && (await cuitAvailability.check(form.getValues("cuit"))) === false) {
       form.setError("cuit", { message: CUIT_TAKEN_MESSAGE });
@@ -103,10 +113,19 @@ export function PersonalDataPage() {
       setStep(step + 1);
       return;
     }
-    await form.handleSubmit((values) => {
-      setPersonalData(values);
-      navigate({ to: "/onboarding/kyc" });
-    })();
+    await form.handleSubmit(
+      (values) => {
+        setPersonalData(values);
+        navigate({ to: "/onboarding/kyc" });
+      },
+      // Si quedo algo mal en un paso anterior, se vuelve a ese paso para mostrarlo
+      // (antes el boton no hacia nada y el error quedaba en un paso oculto).
+      (errors) => {
+        const first = Object.keys(errors)[0];
+        const target = PERSONAL_DATA_STEP_FIELDS.findIndex((f) => (f as string[]).includes(first));
+        if (target >= 0) setStep(target);
+      },
+    )();
   };
 
   return (

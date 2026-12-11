@@ -119,8 +119,33 @@ type AttemptSession = {
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_SESSIONS = 50;
 
+/**
+ * Las sesiones tambien se guardan en `sessionStorage`: si el POST da timeout y
+ * el pagador recarga la pagina, un mapa solo en memoria generaba un id nuevo y
+ * Payway cobraba de nuevo. La huella no contiene el numero de tarjeta.
+ */
+const STORAGE_KEY = "molipay:payway-attempts";
+
+function loadSessions(): Map<string, AttemptSession> {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as [string, AttemptSession][]) : [];
+    return new Map(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Map();
+  }
+}
+
 export class PaywayProcessor implements PaymentProcessor {
-  private sessions = new Map<string, AttemptSession>();
+  private sessions = loadSessions();
+
+  private persist() {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...this.sessions.entries()]));
+    } catch {
+      // Sin storage (modo privado): queda la deduplicacion en memoria.
+    }
+  }
 
   /**
    * Huella del intento.
@@ -157,12 +182,15 @@ export class PaywayProcessor implements PaymentProcessor {
       updatedAt: Date.now(),
     };
     this.sessions.set(fingerprint, session);
+    this.persist();
     return session;
   }
 
   private close(fingerprint: string, session: AttemptSession) {
     session.definitive = true;
     session.updatedAt = Date.now();
+    this.sessions.set(fingerprint, session);
+    this.persist();
   }
 
   private prune() {
@@ -338,7 +366,8 @@ export class PaywayProcessor implements PaymentProcessor {
       });
       data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     } catch {
-      this.close(fingerprint, session);
+      // Igual que en `process`: sin respuesta no sabemos si se registro, asi
+      // que la sesion queda abierta y el reintento reusa el mismo id.
       throw new Error("No pudimos conectar con el servidor de pagos. Reintenta en unos segundos.");
     }
 

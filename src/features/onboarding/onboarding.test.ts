@@ -69,6 +69,7 @@ describe("reglas del alta", () => {
       ciudad: null,
       provincia: null,
       cp: null,
+      fecha_nacimiento: null,
     });
     expect(profile.accountType).toBe("individual");
     expect(profile.personal).toMatchObject({ gender: "Femenino", cuit: "20123456789" });

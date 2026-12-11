@@ -263,7 +263,9 @@ export function postalCodeMatches(postalCode: string, province: string | undefin
   return !code || cp[0] === code;
 }
 
-const isoToday = () => new Date().toISOString().slice(0, 10);
+// Hoy en Argentina (toISOString es UTC: despues de las 21 hs ya era "manana").
+const isoToday = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 export const isFutureDate = (iso: string) => !!iso && iso > isoToday();
 
 // --- Lo que recibe la base -------------------------------------------------------

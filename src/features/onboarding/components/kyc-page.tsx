@@ -100,6 +100,8 @@ export function KycPage() {
       return;
     }
     const c = draft.companyData;
+    // Persona fisica: si el borrador se perdio, la fecha guardada en el alta.
+    const birthDate = draft.registration.birthDate || profile.data?.birthDate;
     // Empresa: el domicilio de la cuenta es el legal de la empresa.
     const base = company
       ? {
@@ -116,13 +118,13 @@ export function KycPage() {
           ciudad: address?.city,
           provincia: address?.province,
           cp: address?.postalCode,
-          fechaNacimiento: draft.registration.birthDate ?? null,
+          fechaNacimiento: birthDate ?? null,
         };
     const declared = personDeclared({
       ...draft.personalData,
       ...address,
       taxId: draft.personalData.cuit,
-      birthDate: draft.registration.birthDate,
+      birthDate,
     });
     const profileFields = company
       ? {

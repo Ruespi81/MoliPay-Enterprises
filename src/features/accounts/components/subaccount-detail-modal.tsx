@@ -12,6 +12,7 @@ export function SubDetailModal(props: {
   onCambiarEstado: (id: string, status: "Activa" | "Pausada") => void;
   onFondear: () => void;
   onVerHistorial: () => void;
+  onEliminar: () => void;
 }) {
   const vm = useSubaccountDetailModal(props);
   const { onClose, titleId } = vm;

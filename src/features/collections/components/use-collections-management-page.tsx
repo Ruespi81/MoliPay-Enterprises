@@ -16,6 +16,10 @@ import { downloadXlsx } from "@/shared/lib/download";
 import "jspdf-autotable";
 import { STATUS_LABEL } from "@/features/collections/collections-management.rules";
 
+/** Dia (YYYY-MM-DD) en hora de Argentina de un timestamp: el corte UTC corria los lotes de la noche. */
+const localDay = (ts: string) =>
+  new Date(ts).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+
 /** Estado y acciones de CollectionsManagementPage: el componente solo dibuja. */
 export function useCollectionsManagementPage() {
   const navigate = useNavigate();
@@ -79,10 +83,10 @@ export function useCollectionsManagementPage() {
       data = data.filter((l) => l.estado === filterStatus);
     }
     if (dateFrom) {
-      data = data.filter((l) => l.createdAt.slice(0, 10) >= dateFrom);
+      data = data.filter((l) => localDay(l.createdAt) >= dateFrom);
     }
     if (dateTo) {
-      data = data.filter((l) => l.createdAt.slice(0, 10) <= dateTo);
+      data = data.filter((l) => localDay(l.createdAt) <= dateTo);
     }
     return data;
   }, [batchesData, search, filterStatus, dateFrom, dateTo]);

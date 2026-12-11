@@ -21,6 +21,7 @@ import {
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { downloadXlsx } from "@/shared/lib/download";
+import { toast } from "sonner";
 
 /** Estado y acciones de CollectionsPage: el componente solo dibuja. */
 export function useCollectionsPage() {
@@ -83,29 +84,32 @@ export function useCollectionsPage() {
         { Metrica: "En proceso", Valor: kpi.enProceso },
         { Metrica: "Finalizados", Valor: kpi.finalizados },
         { Metrica: "Con error", Valor: kpi.conError },
-        { Metrica: "Monto total", Valor: formatARS(kpi.montoTotal) },
-        { Metrica: "Monto cobrado", Valor: formatARS(kpi.montoCobrado) },
-        { Metrica: "Monto pendiente", Valor: formatARS(kpi.montoPendiente) },
+        { Metrica: "Monto total", Valor: kpi.montoTotal },
+        { Metrica: "Monto cobrado", Valor: kpi.montoCobrado },
+        { Metrica: "Monto pendiente", Valor: kpi.montoPendiente },
         ...byMethod.map((m) => ({
           Metrica: `Monto ${methodPaymentLabels[m.medio as keyof typeof methodPaymentLabels] || m.medio}`,
-          Valor: formatARS(m.monto),
+          Valor: m.monto,
         })),
         ...byDue.map((v) => ({
           Metrica: v.label,
-          Valor: `${v.cantidad} ops - ${formatARS(v.monto)}`,
+          Valor: v.monto,
+          Operaciones: v.cantidad,
         })),
         {
           Metrica: "Operaciones no cobradas",
-          Valor: `${noCobradas.porcentajeNoCobrado}% - ${formatARS(noCobradas.montoNoCobrado)}`,
+          Valor: noCobradas.montoNoCobrado,
+          "Porcentaje (%)": noCobradas.porcentajeNoCobrado,
         },
       ],
-      { sheetName: "CollectionsPage" },
+      { sheetName: "Cobros masivos" },
     );
+    toast.success("Excel descargado");
   };
 
   const exportPDF = () => {
     const doc = new jsPDF();
-    doc.text("CollectionsPage - Cobros Masivos", 14, 20);
+    doc.text("Cobros masivos", 14, 20);
     doc.text(`Periodo: ${filter.label}`, 14, 30);
     const body = [
       ["Total de lotes", String(kpi.totalLotes)],
@@ -123,6 +127,7 @@ export function useCollectionsPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (doc as any).autoTable({ startY: 38, head: [["Metrica", "Valor"]], body });
     doc.save(`cobros-masivos-dashboard-${filter.label}.pdf`);
+    toast.success("PDF descargado");
   };
   return {
     navigate,

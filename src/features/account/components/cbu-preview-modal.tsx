@@ -62,7 +62,9 @@ export function CbuPreviewModal({
                   </div>
                   <div className="flex justify-between gap-3">
                     <span className="text-muted-foreground">{isPJ ? "CUIT" : "CUIL"}</span>
-                    <span className="font-mono font-medium">{dp.cuitCuil}</span>
+                    <span className="font-mono font-medium">
+                      {(isPJ ? companyInfo.cuit : dp.cuitCuil) || "—"}
+                    </span>
                   </div>
                   <div className="flex justify-between gap-3">
                     <span className="text-muted-foreground">CVU</span>

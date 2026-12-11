@@ -8,6 +8,9 @@ import type {
 
 type ReadOptions = { signal?: AbortSignal };
 
+/** Movimientos que trae el detalle de una subcuenta (los mas recientes). */
+export const SUBACCOUNT_MOVEMENTS_LIMIT = 200;
+
 /**
  * Subcuentas del cliente. RLS limita todo al cliente de la sesion; los saldos
  * y las transferencias los valida y registra la base (RPC).

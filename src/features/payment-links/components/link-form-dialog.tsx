@@ -80,14 +80,24 @@ export function LinkFormDialog({
     >
       <div>
         <Label>Comercio</Label>
-        <Select value={selectedMerchantId} onChange={(e) => setSelectedMerchantId(e.target.value)}>
-          <option value="">Seleccionar comercio...</option>
-          {userMerchants.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre_comercio || c.id}
-            </option>
-          ))}
-        </Select>
+        {userMerchants.length === 1 ? (
+          // Un solo comercio por empresa: se muestra fijo.
+          <div className="h-10 flex items-center rounded-md border border-input bg-muted/40 px-3 text-sm">
+            {userMerchants[0].nombre_comercio || userMerchants[0].id}
+          </div>
+        ) : (
+          <Select
+            value={selectedMerchantId}
+            onChange={(e) => setSelectedMerchantId(e.target.value)}
+          >
+            <option value="">Seleccionar comercio...</option>
+            {userMerchants.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre_comercio || c.id}
+              </option>
+            ))}
+          </Select>
+        )}
       </div>
 
       {products.length > 0 && (

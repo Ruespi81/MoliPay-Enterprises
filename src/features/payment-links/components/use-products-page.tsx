@@ -179,6 +179,8 @@ export function useProductsPage(section: ProductsSection) {
     setLinkNotes("");
     setLinkConcept("");
     setLinkFreeAmount("");
+    // Cada empresa tiene un solo comercio: viene elegido por defecto.
+    setSelectedMerchantId(userMerchants[0]?.id ?? "");
     setShowLinkForm(true);
   };
 
@@ -273,8 +275,7 @@ export function useProductsPage(section: ProductsSection) {
     setLinkPartial(false);
     setLinkMethods([]);
     setLinkStatus("Activo");
-    setSelectedMerchantId("");
-    setMerchantBrands([]);
+    setSelectedMerchantId(userMerchants[0]?.id ?? "");
     toast.success("Link generado con exito");
     await loadLinks(legajo);
   };

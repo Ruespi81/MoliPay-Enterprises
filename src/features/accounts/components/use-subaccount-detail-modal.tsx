@@ -8,6 +8,7 @@ import { useSubaccountMovements } from "../accounts.hooks";
 import { toMovView, type Sub } from "./subaccount-view";
 import { useConfirm } from "@/shared/ui/confirm-provider";
 import { useModalTitleId } from "@/shared/ui/modal";
+import { SUBACCOUNT_MOVEMENTS_LIMIT } from "../accounts.repository";
 
 /** Estado y acciones de SubaccountDetailModal: el componente solo dibuja. */
 export function useSubaccountDetailModal({
@@ -16,12 +17,14 @@ export function useSubaccountDetailModal({
   onCambiarEstado: onChangeStatus,
   onFondear,
   onVerHistorial: onVerHistory,
+  onEliminar: onDelete,
 }: {
   sub: Sub;
   onClose: () => void;
   onCambiarEstado: (id: string, status: "Activa" | "Pausada") => void;
   onFondear: () => void;
   onVerHistorial: () => void;
+  onEliminar: () => void;
 }) {
   const [editEmail, setEditEmail] = useState(false);
   const [emailVal, setEmailVal] = useState(sub.email);
@@ -109,6 +112,7 @@ export function useSubaccountDetailModal({
     sub,
     onClose,
     onChangeStatus,
+    onDelete,
     onFondear,
     onVerHistory,
     editEmail,
@@ -122,6 +126,8 @@ export function useSubaccountDetailModal({
     filterSearch,
     setFilterSearch,
     loadingMoves,
+    /** Hay mas movimientos que los traidos: totales, busqueda y reporte cubren solo estos. */
+    truncatedMoves: allMoves.length >= SUBACCOUNT_MOVEMENTS_LIMIT,
     allMoves,
     filtMoves,
     totalDepositos,

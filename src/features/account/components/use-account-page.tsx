@@ -69,23 +69,33 @@ export function useAccountPage() {
   const statusLabel = ESTADO_LABEL[statusNorm];
   const approved = statusNorm === "activado";
 
-  const [userName, userApellido] = (customer?.nombre ?? "").split(" ");
+  // "Juan Carlos Pérez": nombre = primera palabra, apellido = el resto (antes se perdia).
+  const [userName = "", ...restName] = (customer?.nombre ?? "").trim().split(/\s+/);
+  const userApellido = restName.join(" ");
   const userEmail = customer?.correo ?? record.email ?? "";
   const userNac = customer?.fecha_nacimiento ?? record.fechaNac ?? "";
 
   const dp = {
-    genero: customer?.genero ?? dataPersonales.genero ?? "Femenino",
-    cuitCuil: customer?.cuit_cuil ?? dataPersonales.cuitCuil ?? "",
+    // Sin dato se muestra vacio: nunca un valor inventado.
+    genero: customer?.genero ?? dataPersonales.genero ?? "",
+    cuitCuil:
+      customer?.cuit_cuil ??
+      (customer?.cuit && !customer.cuit.startsWith("99") ? customer.cuit : null) ??
+      dataPersonales.cuitCuil ??
+      "",
     ocupacion: customer?.ocupacion ?? dataPersonales.ocupacion ?? "",
-    origenFondos: customer?.origen_fondos ?? dataPersonales.origenFondos ?? "Actividad comercial",
+    origenFondos: customer?.origen_fondos ?? dataPersonales.origenFondos ?? "",
     esPEP: customer?.es_pep ?? dataPersonales.esPEP ?? false,
   };
 
   const companyInfo = {
     nombreLegal: customer?.nombre_legal ?? dataCompany.nombreLegal ?? "",
     nombreFantasia: customer?.nombre_fantasia ?? dataCompany.nombreFantasia ?? "",
-    cuit: customer?.cuit ?? dataCompany.cuit ?? "",
-    tipoId: customer?.tipo_sociedad ?? dataCompany.tipoId ?? "Sociedad Anonima (SA)",
+    cuit:
+      (customer?.cuit && !customer.cuit.startsWith("99") ? customer.cuit : null) ??
+      dataCompany.cuit ??
+      "",
+    tipoId: customer?.tipo_sociedad ?? dataCompany.tipoId ?? "",
     fechaInscripcion: customer?.fecha_inscripcion ?? dataCompany.fechaInscripcion ?? "",
   };
 

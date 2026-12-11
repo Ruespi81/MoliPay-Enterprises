@@ -87,6 +87,10 @@ export function SubaccountsPage() {
           onCambiarEstado={changeStatus}
           onFondear={() => openFondeo(detailSub)}
           onVerHistorial={() => verHistory(detailSub)}
+          onEliminar={() => {
+            setConfirmDelete(detailSub);
+            setDetailSub(null);
+          }}
         />
       )}
 

@@ -8,11 +8,33 @@ export const loginSchema = z.object({
 });
 export type LoginValues = z.output<typeof loginSchema>;
 
+/** Hoy (YYYY-MM-DD) en Argentina. */
+const todayAr = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+
+/** Fecha de nacimiento: valida, no futura y mayor de 18 (lo mismo controla registrar-cliente). */
+const birthDateSchema = requiredText("Requerido").superRefine((v, ctx) => {
+  const [y, m, d] = v.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  if (!y || date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Fecha inválida" });
+    return;
+  }
+  const today = todayAr();
+  const [ty, tm, td] = today.split("-");
+  if (v > today) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "No puede ser futura" });
+  else if (v > `${Number(ty) - 18}-${tm}-${td}`)
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Tenés que ser mayor de 18 años para abrir una cuenta",
+    });
+});
+
 export const registerSchema = z
   .object({
     firstName: requiredText("Requerido"),
     lastName: requiredText("Requerido"),
-    birthDate: requiredText("Requerido"),
+    birthDate: birthDateSchema,
     email: emailSchema,
     password: passwordSchema,
     confirm: z.string(),

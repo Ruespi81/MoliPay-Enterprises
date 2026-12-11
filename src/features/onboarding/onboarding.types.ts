@@ -134,6 +134,8 @@ export type OnboardingProfile = {
   personal: Partial<PersonalData>;
   company: Partial<CompanyData>;
   address: Partial<Address>;
+  /** Fecha de nacimiento guardada en el alta (respaldo si se perdio el borrador). */
+  birthDate?: string;
 };
 
 export type OnboardingStatus = {

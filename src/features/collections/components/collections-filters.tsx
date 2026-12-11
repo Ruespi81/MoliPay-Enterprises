@@ -5,6 +5,10 @@ import { periodFilter } from "@/features/collections/collections.data";
 import { presets } from "@/features/collections/collections.rules";
 import type { CollectionsPageVm } from "./use-collections-page";
 
+/** Inicio y fin del dia elegido en hora local (new Date("YYYY-MM-DD") seria UTC). */
+const dayStart = (d: string) => new Date(`${d}T00:00:00`);
+const dayEnd = (d: string) => new Date(`${d}T23:59:59.999`);
+
 export function CollectionsFilters({
   setFilter,
   filter,
@@ -54,8 +58,8 @@ export function CollectionsFilters({
                   periodFilter(
                     "Personalizado",
                     undefined,
-                    new Date(e.target.value),
-                    new Date(customTo),
+                    dayStart(e.target.value),
+                    dayEnd(customTo),
                   ),
                 );
               }
@@ -75,8 +79,8 @@ export function CollectionsFilters({
                   periodFilter(
                     "Personalizado",
                     undefined,
-                    new Date(customFrom),
-                    new Date(e.target.value),
+                    dayStart(customFrom),
+                    dayEnd(e.target.value),
                   ),
                 );
               }

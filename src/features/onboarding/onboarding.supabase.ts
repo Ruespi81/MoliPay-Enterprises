@@ -129,10 +129,11 @@ type ProfileRow = {
   ciudad: string | null;
   provincia: string | null;
   cp: string | null;
+  fecha_nacimiento: string | null;
 };
 
 const PROFILE_COLUMNS =
-  "legajo, tipo_persona, genero, cuit_cuil, ocupacion, origen_fondos, es_pep, cuit, fecha_inscripcion, tipo_sociedad, nombre_legal, nombre_fantasia, direccion, direccion2, ciudad, provincia, cp";
+  "legajo, tipo_persona, genero, cuit_cuil, ocupacion, origen_fondos, es_pep, cuit, fecha_inscripcion, tipo_sociedad, nombre_legal, nombre_fantasia, direccion, direccion2, ciudad, provincia, cp, fecha_nacimiento";
 
 const orUndefined = <T>(v: T | null) => v ?? undefined;
 
@@ -153,6 +154,7 @@ export const toOnboardingProfile = (r: ProfileRow): OnboardingProfile => ({
     legalName: orUndefined(r.nombre_legal),
     tradeName: orUndefined(r.nombre_fantasia),
   },
+  birthDate: orUndefined(r.fecha_nacimiento),
   address: {
     line1: orUndefined(r.direccion),
     line2: orUndefined(r.direccion2),
@@ -217,6 +219,9 @@ export async function getOnboardingStatus(
       .maybeSingle(),
     sb.from("documentos").select("id").eq("cliente_legajo", customer.legajo).limit(1).maybeSingle(),
   ]);
+  // Si falla la consulta no se informa "sin documentos": el error llega a la pantalla.
+  if (validation.error) throw toAppError(validation.error, context("status").context);
+  if (document.error) throw toAppError(document.error, context("status").context);
   return {
     status: customer.estado ? normalizeCustomerStatus(customer.estado as string) : null,
     hasSubmittedDocuments: !!validation.data || !!document.data,
