@@ -64,12 +64,13 @@ async function handleSend(sb: any, email: string) {
   // Invalidar OTPs previos no usados del mismo correo para que solo el último sea válido
   await sb.from("otp_transferencias").update({ usado: true }).eq("correo", normalizedEmail).eq("usado", false);
 
-  const codigo = String(Math.floor(100000 + Math.random() * 900000));
+  // Cryptographic randomness (Math.random is predictable).
+  const codigo = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
   const { error: insErr } = await sb.from("otp_transferencias").insert({
     correo: normalizedEmail,
-    codigo,
+    codigo: await sha256Hex(`${normalizedEmail}:${codigo}`),
     expires_at: expiresAt,
     usado: false,
   });
@@ -153,6 +154,12 @@ async function sendOtpEmail(email: string, codigo: string) {
     const t = await res.text();
     throw new Error("No se pudo enviar el correo: " + t);
   }
+}
+
+/** sha-256 hex: the table stores the hash, never the code itself. */
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function json(payload: unknown, status = 200) {

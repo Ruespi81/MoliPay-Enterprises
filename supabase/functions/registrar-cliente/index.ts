@@ -28,8 +28,18 @@ Deno.serve(async (req) => {
   }
 
   const { email, password, nombre, apellido, fechaNac, tipoCuenta } = body ?? {};
-  if (!email || !password || !nombre || !apellido || !tipoCuenta) {
+  if (!email || !password || !nombre || !apellido || !tipoCuenta || !fechaNac) {
     return json({ error: "Faltan datos del registro" }, 400);
+  }
+  const edadError = validarFechaNacimiento(String(fechaNac));
+  if (edadError) return json({ error: edadError }, 400);
+
+  const sb0 = createClient(url, service, { auth: { autoRefreshToken: false } });
+  // Solo se reutiliza una fila provisoria (CUIT 99...). Un cliente con CUIT real no se pisa:
+  // se perderian su CUIT, su legajo y su estado.
+  const { data: previo } = await sb0.from("clientes").select("cuit").eq("correo", email).maybeSingle();
+  if (previo && !String(previo.cuit ?? "").startsWith("99")) {
+    return json({ error: "Ya existe una cuenta con ese correo. Iniciá sesión o escribinos a soporte." }, 400);
   }
 
   const sb = createClient(url, service, { auth: { autoRefreshToken: false } });
@@ -81,6 +91,10 @@ Deno.serve(async (req) => {
           estado_onboarding: "pendiente",
           email_verificado: false,
           onboarding_completo: false,
+          fecha_nacimiento: fechaNac,
+          auth_user_id: authId,
+          auth_linked_at: new Date().toISOString(),
+          auth_link_method: "signup",
         }).eq("correo", email).select("legajo").single();
         if (!updErr && updRow) { clienteLegajo = updRow.legajo; lastUpdErr = null; break; }
         lastUpdErr = updErr;
@@ -102,6 +116,10 @@ Deno.serve(async (req) => {
           estado_onboarding: "pendiente",
           email_verificado: false,
           onboarding_completo: false,
+          fecha_nacimiento: fechaNac,
+          auth_user_id: authId,
+          auth_linked_at: new Date().toISOString(),
+          auth_link_method: "signup",
         }).select("legajo").single();
         if (!cliInsErr && cliRow) { clienteLegajo = cliRow.legajo; lastInsertErr = null; break; }
         lastInsertErr = cliInsErr;
@@ -118,6 +136,10 @@ Deno.serve(async (req) => {
             estado_onboarding: "pendiente",
             email_verificado: false,
             onboarding_completo: false,
+            fecha_nacimiento: fechaNac,
+          auth_user_id: authId,
+          auth_linked_at: new Date().toISOString(),
+          auth_link_method: "signup",
           }).eq("correo", email).select("legajo").single();
           if (!retryErr && retryUpd) { clienteLegajo = retryUpd.legajo; lastInsertErr = null; break; }
           lastInsertErr = retryErr;
@@ -212,6 +234,23 @@ async function sendVerificationEmail(email: string, nombre: string, token: strin
     const t = await res.text();
     throw new Error("No se pudo enviar el correo: " + t);
   }
+}
+
+/** Fecha ISO valida, no futura y mayor de 18 (hora de Argentina). null si esta bien. */
+function validarFechaNacimiento(iso: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return "La fecha de nacimiento no es válida";
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const nac = new Date(Date.UTC(y, mo - 1, d));
+  if (nac.getUTCFullYear() !== y || nac.getUTCMonth() !== mo - 1 || nac.getUTCDate() !== d) {
+    return "La fecha de nacimiento no es válida";
+  }
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const [hy, hm, hd] = hoy.split("-").map(Number);
+  const limite = `${hy - 18}-${String(hm).padStart(2, "0")}-${String(hd).padStart(2, "0")}`;
+  if (iso > hoy) return "La fecha de nacimiento no puede ser futura";
+  if (iso > limite) return "Tenés que ser mayor de 18 años para abrir una cuenta";
+  return null;
 }
 
 function generatePlaceholderCuit(authId: string, email: string, attempt: number): string {

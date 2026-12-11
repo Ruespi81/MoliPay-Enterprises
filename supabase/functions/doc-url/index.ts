@@ -33,37 +33,21 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
-  const isAdmin = email.endsWith("@mollypay.com");
-
-  // Batch: traer todos los documentos de una vez para evitar N+1
+  // Lo decide la base con el JWT del usuario: dueño del documento o permiso de backoffice.
+  const callerSb = createClient(url, anon, {
+    global: { headers: { Authorization: `Bearer ${auth}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   const strPaths = (paths as unknown[]).filter((p): p is string => typeof p === "string");
-  const { data: docs } = await admin.from("documentos").select("url, cliente_legajo").in("url", strPaths);
-  const docMap = new Map<string, string>();
-  for (const d of (docs ?? []) as any[]) docMap.set(d.url, d.cliente_legajo);
-  const legajos = [...new Set([...docMap.values()])];
-  const clienteMap = new Map<string, string>();
-  if (legajos.length > 0) {
-    const { data: clientes } = await admin.from("clientes").select("legajo, correo").in("legajo", legajos);
-    for (const c of (clientes ?? []) as any[]) clienteMap.set(c.legajo, c.correo);
-  }
-
   const out: Record<string, string | null> = {};
-  // Filtrar por permiso antes de firmar
   const toSign: string[] = [];
-  for (const p of strPaths) {
-    const legajo = docMap.get(p);
-    if (legajo) {
-      const correo = clienteMap.get(legajo);
-      if (correo && correo !== email && !isAdmin) {
-        out[p] = null;
-        continue;
-      }
-    } else if (!isAdmin) {
-      out[p] = null;
-      continue;
-    }
-    toSign.push(p);
-  }
+  await Promise.all(
+    strPaths.map(async (p) => {
+      const { data: allowed } = await callerSb.rpc("document_can_read", { p_path: p });
+      if (allowed === true) toSign.push(p);
+      else out[p] = null;
+    }),
+  );
   // Firmar en paralelo
   const signed = await Promise.all(toSign.map(async (p) => {
     const { data: s } = await admin.storage.from("kyc").createSignedUrl(p, 3600);

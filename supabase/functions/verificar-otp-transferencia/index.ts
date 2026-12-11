@@ -68,15 +68,25 @@ Deno.serve(async (req) => {
     return json({ error: "Demasiados intentos. Pedí un nuevo código." }, 429);
   }
 
-  if (row.codigo !== codigoRaw) {
+  if (row.codigo !== (await sha256Hex(`${email}:${codigoRaw}`))) {
     await sbAdmin.from("otp_transferencias").update({ intentos: (row.intentos ?? 0) + 1 }).eq("id", row.id);
     return json({ error: "Código incorrecto" }, 400);
   }
 
-  // Éxito: marcar usado
-  await sbAdmin.from("otp_transferencias").update({ usado: true }).eq("id", row.id);
+  // Éxito: queda verificado. La base lo consume al crear la transferencia
+  // (trigger transactions_otp_transferencia): sin esta marca, la reserva falla.
+  await sbAdmin
+    .from("otp_transferencias")
+    .update({ usado: true, verificado_at: new Date().toISOString() })
+    .eq("id", row.id);
   return json({ ok: true });
 });
+
+/** sha-256 hex: the table stores the hash, never the code itself. */
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function json(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
