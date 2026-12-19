@@ -110,9 +110,7 @@ export async function loadSettlementsOverview(legajo: string): Promise<Settlemen
     const crediteds = rows.filter((l) => l.estado === "Acreditado");
     credit = pendings.reduce((s, l) => s + batchNet(l), 0);
     // Falta cobrar: lo que Payway todavia no pago (Programado).
-    falta = pendings
-      .filter((l) => l.estado === "Programado")
-      .reduce((s, l) => s + batchNet(l), 0);
+    falta = pendings.filter((l) => l.estado === "Programado").reduce((s, l) => s + batchNet(l), 0);
 
     // Detalle completo de TODOS los lotes (para que el operador
     // pueda ver también el historial de los Acreditados al

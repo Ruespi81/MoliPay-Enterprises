@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   // Persona fisica: mayor de edad. La fecha viene del alta (registrar-cliente la guarda).
-  const fechaNacimiento: string | null = perfil.fechaNacimiento ?? existente?.fecha_nacimiento ?? null;
+  const fechaNacimiento: string | null =
+    perfil.fechaNacimiento ?? existente?.fecha_nacimiento ?? null;
   if (tipoPersona === "fisica") {
     const edadError = validarMayorDeEdad(fechaNacimiento);
     if (edadError) return json({ error: edadError }, 400);
@@ -77,28 +78,33 @@ Deno.serve(async (req) => {
   if (existente) {
     const isPlaceholder = existente.cuit.startsWith("99");
     // Si el registro previo es placeholder, permitimos actualizar CUIT/legajo al real
-    const { data: upd, error: updErr } = await sb.from("clientes").update({
-      tipo_persona: tipoPersona,
-      nombre,
-      cuit: cuitNorm,
-      genero: perfil.genero ?? null,
-      cuit_cuil: perfil.cuitCuil ?? null,
-      fecha_nacimiento: fechaNacimiento,
-      ocupacion: perfil.ocupacion ?? null,
-      origen_fondos: perfil.origenFondos ?? null,
-      es_pep: !!perfil.esPEP,
-      tipo_sociedad: perfil.tipoSociedad ?? null,
-      nombre_legal: perfil.nombreLegal ?? null,
-      nombre_fantasia: perfil.nombreFantasia ?? null,
-      fecha_inscripcion: perfil.fechaInscripcion ?? null,
-      direccion: perfil.direccion ?? null,
-      direccion2: perfil.direccion2 ?? null,
-      ciudad: perfil.ciudad ?? null,
-      provincia: perfil.provincia ?? null,
-      cp: perfil.cp ?? null,
-      estado_onboarding: "pendiente",
-      email_verificado: true,
-    }).eq("correo", email).select("legajo, id").single();
+    const { data: upd, error: updErr } = await sb
+      .from("clientes")
+      .update({
+        tipo_persona: tipoPersona,
+        nombre,
+        cuit: cuitNorm,
+        genero: perfil.genero ?? null,
+        cuit_cuil: perfil.cuitCuil ?? null,
+        fecha_nacimiento: fechaNacimiento,
+        ocupacion: perfil.ocupacion ?? null,
+        origen_fondos: perfil.origenFondos ?? null,
+        es_pep: !!perfil.esPEP,
+        tipo_sociedad: perfil.tipoSociedad ?? null,
+        nombre_legal: perfil.nombreLegal ?? null,
+        nombre_fantasia: perfil.nombreFantasia ?? null,
+        fecha_inscripcion: perfil.fechaInscripcion ?? null,
+        direccion: perfil.direccion ?? null,
+        direccion2: perfil.direccion2 ?? null,
+        ciudad: perfil.ciudad ?? null,
+        provincia: perfil.provincia ?? null,
+        cp: perfil.cp ?? null,
+        estado_onboarding: "pendiente",
+        email_verificado: true,
+      })
+      .eq("correo", email)
+      .select("legajo, id")
+      .single();
     if (updErr || !upd) {
       const msg = updErr?.message ?? "";
       const dupLegajo = msg.includes("clientes_legajo_key") || msg.includes("clientes_cuit_key");
@@ -165,7 +171,11 @@ Deno.serve(async (req) => {
   try {
     await sb
       .from("clientes")
-      .update({ auth_user_id: sessionUser.id, auth_linked_at: new Date().toISOString(), auth_link_method: "signup" })
+      .update({
+        auth_user_id: sessionUser.id,
+        auth_linked_at: new Date().toISOString(),
+        auth_link_method: "signup",
+      })
       .eq("legajo", legajo)
       .is("auth_user_id", null);
 
@@ -260,7 +270,10 @@ Deno.serve(async (req) => {
       .from("clientes")
       .update({
         onboarding_completo: true,
-        estado: existente?.estado === "pendiente_verificacion" ? "registrado" : (existente?.estado ?? "registrado"),
+        estado:
+          existente?.estado === "pendiente_verificacion"
+            ? "registrado"
+            : (existente?.estado ?? "registrado"),
       })
       .eq("legajo", legajo);
     if (doneErr) throw doneErr;
@@ -303,7 +316,9 @@ function archivoInvalido(f: { data: string; type?: string }): string | null {
 /** Mayor de 18 a la fecha de hoy en Argentina. null si esta bien. */
 function validarMayorDeEdad(iso: string | null): string | null {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Falta la fecha de nacimiento";
-  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const hoy = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
   const [y, m, d] = hoy.split("-").map(Number);
   const limite = `${y - 18}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   return iso > limite ? "Tenés que ser mayor de 18 años para abrir una cuenta" : null;

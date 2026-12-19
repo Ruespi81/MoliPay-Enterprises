@@ -1,7 +1,11 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { STALE } from "@/app/query-client";
 import { privateScope } from "@/shared/lib/query-scope";
-import { getTransactionDetail, listAllTransactionLines, listTransactionLines } from "./history.supabase";
+import {
+  getTransactionDetail,
+  listAllTransactionLines,
+  listTransactionLines,
+} from "./history.supabase";
 import type { HistoryFilters } from "./history.types";
 
 export const historyKeys = {

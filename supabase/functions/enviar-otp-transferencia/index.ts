@@ -62,7 +62,11 @@ async function handleSend(sb: any, email: string) {
   }
 
   // Invalidar OTPs previos no usados del mismo correo para que solo el último sea válido
-  await sb.from("otp_transferencias").update({ usado: true }).eq("correo", normalizedEmail).eq("usado", false);
+  await sb
+    .from("otp_transferencias")
+    .update({ usado: true })
+    .eq("correo", normalizedEmail)
+    .eq("usado", false);
 
   // Cryptographic randomness (Math.random is predictable).
   const codigo = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));

@@ -119,10 +119,14 @@ export function useDashboardPage() {
     [`Cobros con QR (${kpis.opsCobrosQR})`, formatMoneyAmount(kpis.cobrosQR)],
     [`Pagos con QR (${kpis.opsPagosQR})`, formatMoneyAmount(kpis.pagosQR)],
     [`Retiros y transferencias (${kpis.opsRet})`, formatMoneyAmount(kpis.retiros)],
-    ...kpis.otras.map(
-      (o): [string, string] => [`${kindLabel(o.kind)} (${o.count})`, formatMoneyAmount(o.amount)],
-    ),
-    [`En proceso, no incluidas (${kpis.pendientes.count})`, formatMoneyAmount(kpis.pendientes.amount)],
+    ...kpis.otras.map((o): [string, string] => [
+      `${kindLabel(o.kind)} (${o.count})`,
+      formatMoneyAmount(o.amount),
+    ]),
+    [
+      `En proceso, no incluidas (${kpis.pendientes.count})`,
+      formatMoneyAmount(kpis.pendientes.amount),
+    ],
     ["Cuentas", String(kpis.cuentas)],
   ];
 

@@ -28,8 +28,12 @@ Deno.serve(async (req) => {
   const { token, password } = body ?? {};
   if (typeof token !== "string" || token.length < 32) return json({ error: INVALID }, 400);
 
-  const sb = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: rows, error } = await sb.rpc("team_invite_lookup", { p_token_hash: await sha256(token) });
+  const sb = createClient(url, service, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data: rows, error } = await sb.rpc("team_invite_lookup", {
+    p_token_hash: await sha256(token),
+  });
   const invite = rows?.[0];
   if (error || !invite || invite.expired) return json({ error: INVALID }, 400);
 

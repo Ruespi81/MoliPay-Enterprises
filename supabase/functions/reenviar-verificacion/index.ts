@@ -30,7 +30,8 @@ Deno.serve(async (req) => {
     return json({ error: "No existe una cuenta con ese correo" }, 400);
   }
   const user = userRes.user;
-  const nombre: string = `${user.user_metadata?.nombre || ""} ${user.user_metadata?.apellido || ""}`.trim();
+  const nombre: string =
+    `${user.user_metadata?.nombre || ""} ${user.user_metadata?.apellido || ""}`.trim();
 
   const token = crypto.randomUUID();
   const expires = new Date(Date.now() + 24 * 3600 * 1000).toISOString();

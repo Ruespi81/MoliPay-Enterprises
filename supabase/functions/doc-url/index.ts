@@ -16,7 +16,9 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  const userSb = createClient(url, anon, { auth: { autoRefreshToken: false, persistSession: false } });
+  const userSb = createClient(url, anon, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   const { data: u } = await userSb.auth.getUser(auth);
   const email = u.user?.email;
   if (!email) return new Response(JSON.stringify({ error: "invalid" }), { status: 401, headers });
@@ -32,7 +34,9 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "missing paths" }), { status: 400, headers });
   }
 
-  const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
+  const admin = createClient(url, service, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   // Lo decide la base con el JWT del usuario: dueño del documento o permiso de backoffice.
   const callerSb = createClient(url, anon, {
     global: { headers: { Authorization: `Bearer ${auth}` } },
@@ -49,10 +53,12 @@ Deno.serve(async (req) => {
     }),
   );
   // Firmar en paralelo
-  const signed = await Promise.all(toSign.map(async (p) => {
-    const { data: s } = await admin.storage.from("kyc").createSignedUrl(p, 3600);
-    return [p, s?.signedUrl ?? null] as const;
-  }));
+  const signed = await Promise.all(
+    toSign.map(async (p) => {
+      const { data: s } = await admin.storage.from("kyc").createSignedUrl(p, 3600);
+      return [p, s?.signedUrl ?? null] as const;
+    }),
+  );
   for (const [p, url] of signed) out[p] = url;
 
   return new Response(JSON.stringify({ urls: out }), { headers });

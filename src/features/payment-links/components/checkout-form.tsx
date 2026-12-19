@@ -9,6 +9,7 @@ import { Card } from "@/shared/ui/card";
 import { Input, Label } from "@/shared/ui/form-controls";
 import { BtnPrimary } from "@/shared/ui/button";
 import { formatARS, isCardMethod } from "@/features/payment-links/checkout.rules";
+import { isPaymentSimulationEnabled } from "@/features/payment-links/payway-test-card";
 
 import type { CheckoutPageVm } from "./use-checkout-page";
 
@@ -326,26 +327,27 @@ export function CheckoutForm({
                   Boton de simulacion: registra el cobro en la base como
                   aprobado sin llamar a la pasarela, para probar el flujo
                   completo (comprobante, movimiento, lotes) sin tarjeta ni
-                  sandbox de Payway. El backend lo responde con 404 en
-                  produccion, asi que aunque aparezca nunca simula un cobro
-                  contra datos reales.
+                  sandbox de Payway. Solo se muestra donde el backend lo
+                  acepta (ver `isPaymentSimulationEnabled`).
                 */}
-            <button
-              type="button"
-              onClick={simulate}
-              disabled={processing}
-              className="w-full mt-3 h-11 text-sm rounded-lg border-2 border-dashed border-amber-400 text-amber-700 bg-amber-50 hover:bg-amber-100 font-medium transition disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {processing ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" /> Simulando…
-                </>
-              ) : (
-                <>
-                  <FlaskConical size={15} /> Simular pago (solo test)
-                </>
-              )}
-            </button>
+            {isPaymentSimulationEnabled() && (
+              <button
+                type="button"
+                onClick={simulate}
+                disabled={processing}
+                className="w-full mt-3 h-11 text-sm rounded-lg border-2 border-dashed border-amber-400 text-amber-700 bg-amber-50 hover:bg-amber-100 font-medium transition disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {processing ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" /> Simulando…
+                  </>
+                ) : (
+                  <>
+                    <FlaskConical size={15} /> Simular pago (solo test)
+                  </>
+                )}
+              </button>
+            )}
 
             <p className="text-[11px] text-center text-muted-foreground mt-3 flex items-center justify-center gap-1">
               <Lock size={11} /> Tus datos se transmiten cifrados

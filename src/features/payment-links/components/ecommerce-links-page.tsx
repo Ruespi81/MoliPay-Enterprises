@@ -335,7 +335,7 @@ export function EcommerceLinksPage() {
                 <Input
                   value={keyApi}
                   onChange={(e) => setKeyApi(e.target.value)}
-                  placeholder="Ingresa la API key de {claveModal.name}"
+                  placeholder={`Ingresa la API key de ${keyModal.name}`}
                   className="mt-1"
                 />
               </div>

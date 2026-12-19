@@ -9,7 +9,14 @@ import type { ClientSummary, DailyPoint, DashboardSummary, DateRange } from "./d
  */
 
 /** Tipos que forman el volumen operado (los mismos que `_met_tipos_volumen`). */
-export const VOLUME_KINDS = ["deposito", "tarjeta", "cobro_pct", "transferencia", "retiro", "pago_pct"];
+export const VOLUME_KINDS = [
+  "deposito",
+  "tarjeta",
+  "cobro_pct",
+  "transferencia",
+  "retiro",
+  "pago_pct",
+];
 
 /** Salidas de plata: retiros y transferencias enviadas. */
 const isWithdrawal = (kind: string) => kind === "retiro" || kind === "transferencia";

@@ -13,16 +13,24 @@ const noDataInUi = {
       "error",
       {
         patterns: [
-          { group: ["@supabase/*"], message: "Supabase solo se usa en infrastructure/ y *.supabase.ts." },
+          {
+            group: ["@supabase/*"],
+            message: "Supabase solo se usa en infrastructure/ y *.supabase.ts.",
+          },
           {
             group: ["@/infrastructure/supabase/client"],
             importNames: ["requireSupabase", "supabase"],
-            message: "Las pantallas no llaman a Supabase: usá *.hooks.ts y *.supabase.ts de la feature.",
+            message:
+              "Las pantallas no llaman a Supabase: usá *.hooks.ts y *.supabase.ts de la feature.",
           },
         ],
       },
     ],
-    "no-restricted-globals": ["error", { name: "confirm", message: "Usá useConfirm()." }, { name: "alert", message: "Usá toast." }],
+    "no-restricted-globals": [
+      "error",
+      { name: "confirm", message: "Usá useConfirm()." },
+      { name: "alert", message: "Usá toast." },
+    ],
   },
 };
 const noBarrelsNoLogs = {
@@ -67,4 +75,10 @@ export default tseslint.config(
   eslintPluginPrettier,
   noDataInUi,
   noBarrelsNoLogs,
+  {
+    // Edge Functions: corren en Deno (globals como `Deno` y respuestas de la API
+    // sin tipos generados), por eso aqui se permite `any`.
+    files: ["supabase/functions/**/*.ts"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
 );

@@ -297,7 +297,10 @@ export function useTransfersPage() {
         //    destino y monto salen de la reserva; solo el backend libera fondos, y
         //    solo si el banco confirma que no la tiene.
         setProcessing({ paso: "envio", monto: payload.monto });
-        const envio = await bdc.enviarReservada(originId, payload.concepto || "Transferencia MoliPlay");
+        const envio = await bdc.enviarReservada(
+          originId,
+          payload.concepto || "Transferencia MoliPlay",
+        );
         const envioMessage = envio.message;
         const status = envio.estado ?? "";
 

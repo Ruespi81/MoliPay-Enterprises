@@ -5,7 +5,12 @@ import { formatARS } from "@/features/collections/collections.data";
 import { Badge } from "@/shared/ui/badge";
 import { BtnOutline } from "@/shared/ui/button";
 import { Eye } from "lucide-react";
-import { fmtDateFull, chargebackLabel, rangeDefault, statusCompany } from "@/features/settlements/settlements.rules";
+import {
+  fmtDateFull,
+  chargebackLabel,
+  rangeDefault,
+  statusCompany,
+} from "@/features/settlements/settlements.rules";
 import { Pagination } from "@/shared/ui/pagination";
 import { BreakdownBatchModal } from "./batch-breakdown-modal";
 import { SkeletonRows } from "@/shared/ui/table-skeleton";

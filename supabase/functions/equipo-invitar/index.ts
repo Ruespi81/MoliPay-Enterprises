@@ -62,7 +62,13 @@ Deno.serve(async (req) => {
     await sendInvitation(email, name, inviteToken);
   } catch (e) {
     console.error("equipo-invitar", (e as Error).message);
-    return json({ error: "La invitación quedó guardada, pero no se pudo enviar el correo. Reenviala desde la lista." }, 502);
+    return json(
+      {
+        error:
+          "La invitación quedó guardada, pero no se pudo enviar el correo. Reenviala desde la lista.",
+      },
+      502,
+    );
   }
   return json({ ok: true });
 });

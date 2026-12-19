@@ -37,9 +37,16 @@ Deno.serve(async (req) => {
   const sb0 = createClient(url, service, { auth: { autoRefreshToken: false } });
   // Solo se reutiliza una fila provisoria (CUIT 99...). Un cliente con CUIT real no se pisa:
   // se perderian su CUIT, su legajo y su estado.
-  const { data: previo } = await sb0.from("clientes").select("cuit").eq("correo", email).maybeSingle();
+  const { data: previo } = await sb0
+    .from("clientes")
+    .select("cuit")
+    .eq("correo", email)
+    .maybeSingle();
   if (previo && !String(previo.cuit ?? "").startsWith("99")) {
-    return json({ error: "Ya existe una cuenta con ese correo. Iniciá sesión o escribinos a soporte." }, 400);
+    return json(
+      { error: "Ya existe una cuenta con ese correo. Iniciá sesión o escribinos a soporte." },
+      400,
+    );
   }
 
   const sb = createClient(url, service, { auth: { autoRefreshToken: false } });
@@ -52,10 +59,19 @@ Deno.serve(async (req) => {
   });
   if (authErr || !authData.user) {
     const raw = (authErr?.message ?? "").toLowerCase();
-    const isDup = (raw.includes("already") && raw.includes("registered")) ||
-      raw.includes("already exists") || raw.includes("duplicate") || raw.includes("already been");
+    const isDup =
+      (raw.includes("already") && raw.includes("registered")) ||
+      raw.includes("already exists") ||
+      raw.includes("duplicate") ||
+      raw.includes("already been");
     if (isDup) {
-      return json({ error: "Ya existe una cuenta con ese correo. Si ya te registraste, iniciá sesión. Si no verificaste tu correo, revisá tu bandeja/spam o usá '¿No te llegó el email de verificación?' en el login para reenviarlo. Si olvidaste la contraseña, usá '¿Olvidaste tu contraseña?'." }, 400);
+      return json(
+        {
+          error:
+            "Ya existe una cuenta con ese correo. Si ya te registraste, iniciá sesión. Si no verificaste tu correo, revisá tu bandeja/spam o usá '¿No te llegó el email de verificación?' en el login para reenviarlo. Si olvidaste la contraseña, usá '¿Olvidaste tu contraseña?'.",
+        },
+        400,
+      );
     }
     return json({ error: authErr?.message ?? "No se pudo crear el usuario" }, 400);
   }
@@ -78,57 +94,18 @@ Deno.serve(async (req) => {
     const tipoPersona = tipoCuenta === "juridica" ? "juridica" : "fisica";
     const nombreCompleto = `${nombre} ${apellido}`.trim();
     let clienteLegajo: string | null = null;
-    const { data: existente } = await sb.from("clientes").select("legajo").eq("correo", email).maybeSingle();
+    const { data: existente } = await sb
+      .from("clientes")
+      .select("legajo")
+      .eq("correo", email)
+      .maybeSingle();
     if (existente) {
       let lastUpdErr: any = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         const placeholderCuit = generatePlaceholderCuit(authId, email, attempt);
-        const { data: updRow, error: updErr } = await sb.from("clientes").update({
-          tipo_persona: tipoPersona,
-          nombre: nombreCompleto,
-          cuit: placeholderCuit,
-          estado: "pendiente_verificacion",
-          estado_onboarding: "pendiente",
-          email_verificado: false,
-          onboarding_completo: false,
-          fecha_nacimiento: fechaNac,
-          auth_user_id: authId,
-          auth_linked_at: new Date().toISOString(),
-          auth_link_method: "signup",
-        }).eq("correo", email).select("legajo").single();
-        if (!updErr && updRow) { clienteLegajo = updRow.legajo; lastUpdErr = null; break; }
-        lastUpdErr = updErr;
-        const msg = updErr?.message ?? "";
-        const isDup = msg.includes("clientes_cuit_key") || msg.includes("clientes_legajo_key") || msg.includes("duplicate");
-        if (!isDup) break;
-      }
-      if (lastUpdErr) throw lastUpdErr;
-    } else {
-      let lastInsertErr: any = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const placeholderCuit = generatePlaceholderCuit(authId, email, attempt);
-        const { data: cliRow, error: cliInsErr } = await sb.from("clientes").insert({
-          tipo_persona: tipoPersona,
-          correo: email,
-          nombre: nombreCompleto,
-          cuit: placeholderCuit,
-          estado: "pendiente_verificacion",
-          estado_onboarding: "pendiente",
-          email_verificado: false,
-          onboarding_completo: false,
-          fecha_nacimiento: fechaNac,
-          auth_user_id: authId,
-          auth_linked_at: new Date().toISOString(),
-          auth_link_method: "signup",
-        }).select("legajo").single();
-        if (!cliInsErr && cliRow) { clienteLegajo = cliRow.legajo; lastInsertErr = null; break; }
-        lastInsertErr = cliInsErr;
-        const msg = cliInsErr?.message ?? "";
-        const isDupCuit = msg.includes("clientes_cuit_key") || msg.includes("clientes_legajo_key") || msg.includes("duplicate");
-        const isDupCorreo = msg.includes("clientes_correo_key");
-        if (isDupCorreo) {
-          // Carrera: otro proceso insertó entre el select y el insert; reintentar como update
-          const { data: retryUpd, error: retryErr } = await sb.from("clientes").update({
+        const { data: updRow, error: updErr } = await sb
+          .from("clientes")
+          .update({
             tipo_persona: tipoPersona,
             nombre: nombreCompleto,
             cuit: placeholderCuit,
@@ -137,11 +114,86 @@ Deno.serve(async (req) => {
             email_verificado: false,
             onboarding_completo: false,
             fecha_nacimiento: fechaNac,
-          auth_user_id: authId,
-          auth_linked_at: new Date().toISOString(),
-          auth_link_method: "signup",
-          }).eq("correo", email).select("legajo").single();
-          if (!retryErr && retryUpd) { clienteLegajo = retryUpd.legajo; lastInsertErr = null; break; }
+            auth_user_id: authId,
+            auth_linked_at: new Date().toISOString(),
+            auth_link_method: "signup",
+          })
+          .eq("correo", email)
+          .select("legajo")
+          .single();
+        if (!updErr && updRow) {
+          clienteLegajo = updRow.legajo;
+          lastUpdErr = null;
+          break;
+        }
+        lastUpdErr = updErr;
+        const msg = updErr?.message ?? "";
+        const isDup =
+          msg.includes("clientes_cuit_key") ||
+          msg.includes("clientes_legajo_key") ||
+          msg.includes("duplicate");
+        if (!isDup) break;
+      }
+      if (lastUpdErr) throw lastUpdErr;
+    } else {
+      let lastInsertErr: any = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const placeholderCuit = generatePlaceholderCuit(authId, email, attempt);
+        const { data: cliRow, error: cliInsErr } = await sb
+          .from("clientes")
+          .insert({
+            tipo_persona: tipoPersona,
+            correo: email,
+            nombre: nombreCompleto,
+            cuit: placeholderCuit,
+            estado: "pendiente_verificacion",
+            estado_onboarding: "pendiente",
+            email_verificado: false,
+            onboarding_completo: false,
+            fecha_nacimiento: fechaNac,
+            auth_user_id: authId,
+            auth_linked_at: new Date().toISOString(),
+            auth_link_method: "signup",
+          })
+          .select("legajo")
+          .single();
+        if (!cliInsErr && cliRow) {
+          clienteLegajo = cliRow.legajo;
+          lastInsertErr = null;
+          break;
+        }
+        lastInsertErr = cliInsErr;
+        const msg = cliInsErr?.message ?? "";
+        const isDupCuit =
+          msg.includes("clientes_cuit_key") ||
+          msg.includes("clientes_legajo_key") ||
+          msg.includes("duplicate");
+        const isDupCorreo = msg.includes("clientes_correo_key");
+        if (isDupCorreo) {
+          // Carrera: otro proceso insertó entre el select y el insert; reintentar como update
+          const { data: retryUpd, error: retryErr } = await sb
+            .from("clientes")
+            .update({
+              tipo_persona: tipoPersona,
+              nombre: nombreCompleto,
+              cuit: placeholderCuit,
+              estado: "pendiente_verificacion",
+              estado_onboarding: "pendiente",
+              email_verificado: false,
+              onboarding_completo: false,
+              fecha_nacimiento: fechaNac,
+              auth_user_id: authId,
+              auth_linked_at: new Date().toISOString(),
+              auth_link_method: "signup",
+            })
+            .eq("correo", email)
+            .select("legajo")
+            .single();
+          if (!retryErr && retryUpd) {
+            clienteLegajo = retryUpd.legajo;
+            lastInsertErr = null;
+            break;
+          }
           lastInsertErr = retryErr;
           break;
         }
@@ -154,8 +206,16 @@ Deno.serve(async (req) => {
     return json({ ok: true, email, legajo: clienteLegajo });
   } catch (e: any) {
     // Rollback coordinado: borrar cliente placeholder, token y usuario para permitir reintento limpio
-    try { await sb.from("clientes").delete().eq("correo", email); } catch { /* ignore */ }
-    try { await sb.from("verificaciones_correo").delete().eq("user_id", authId); } catch { /* ignore */ }
+    try {
+      await sb.from("clientes").delete().eq("correo", email);
+    } catch {
+      /* ignore */
+    }
+    try {
+      await sb.from("verificaciones_correo").delete().eq("user_id", authId);
+    } catch {
+      /* ignore */
+    }
     await sb.auth.admin.deleteUser(authId);
     return json({ error: e?.message ?? "No se pudo enviar el correo de verificación" }, 400);
   }
@@ -245,7 +305,9 @@ function validarFechaNacimiento(iso: string): string | null {
   if (nac.getUTCFullYear() !== y || nac.getUTCMonth() !== mo - 1 || nac.getUTCDate() !== d) {
     return "La fecha de nacimiento no es válida";
   }
-  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const hoy = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
   const [hy, hm, hd] = hoy.split("-").map(Number);
   const limite = `${hy - 18}-${String(hm).padStart(2, "0")}-${String(hd).padStart(2, "0")}`;
   if (iso > hoy) return "La fecha de nacimiento no puede ser futura";

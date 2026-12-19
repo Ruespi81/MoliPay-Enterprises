@@ -388,7 +388,10 @@ export const DOC_ENDPOINTS: DocEndpoint[] = [
         "422 TRANSFER_REJECTED",
         "Rechazada (saldo insuficiente, límite mensual, controles, banco). El motivo viene en el mensaje.",
       ],
-      ["502 BANK_UNAVAILABLE", "El banco no respondió al validar el destino. Reintentá con la misma clave."],
+      [
+        "502 BANK_UNAVAILABLE",
+        "El banco no respondió al validar el destino. Reintentá con la misma clave.",
+      ],
     ],
   },
   {

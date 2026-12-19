@@ -100,17 +100,39 @@ describe("schemas", () => {
     );
   });
 
-  it("la empresa exige todos sus datos", () => {
+  it("la empresa exige sus datos obligatorios y valida el CUIT", () => {
     const company = {
+      legalName: "Acme SA",
+      tradeName: "",
       cuit: "30123456781",
       identificationType: "CUIT",
-      registrationDate: "2020-01-01",
       companyType: "Otro",
-      legalName: "Acme SA",
-      tradeName: "Acme",
+      activityCode: "620100",
+      legalStreet: "Av. Siempreviva 742",
+      legalLocality: "CABA",
+      legalProvince: "CABA",
+      legalCountry: "Argentina",
+      legalPostalCode: "1427",
+      phone: "1155551234",
+      email: "contacto@acme.com",
+      registryBody: "IGJ",
+      registryProvince: "CABA",
+      constitutionDate: "2020-01-01",
+      vatCondition: "Responsable Inscripto",
+      incomeTaxCondition: "Ganancias",
+      iibbNumber: "901-123456-1",
+      // Campos opcionales: la clave existe aunque vaya vacia.
+      activityDescription: "",
+      registryNumber: "",
+      registrationDate: "",
+      registryBook: "",
+      registryVolume: "",
+      registryFolio: "",
     };
     expect(companyDataSchema.safeParse(company).success).toBe(true);
-    expect(companyDataSchema.safeParse({ ...company, tradeName: " " }).success).toBe(false);
+    // El nombre de fantasia es opcional; la razon social no.
+    expect(companyDataSchema.safeParse({ ...company, legalName: " " }).success).toBe(false);
+    expect(companyDataSchema.safeParse({ ...company, activityCode: "" }).success).toBe(false);
     expect(companyDataSchema.safeParse({ ...company, cuit: "30123456789" }).success).toBe(false);
   });
 });

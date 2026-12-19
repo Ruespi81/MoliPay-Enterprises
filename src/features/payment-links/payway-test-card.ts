@@ -70,3 +70,14 @@ export function isPaywayTestCardApproved(method: string): boolean {
 export function isDevWithTestCard(): boolean {
   return true;
 }
+
+/**
+ * Si se muestra el boton "Simular pago" del checkout.
+ *
+ * Refleja la regla del backend: `POST /api/payway/simulate` solo responde fuera
+ * de produccion o con `PAYWAY_SIMULATE_ENABLED=true`. En el front se muestra en
+ * desarrollo, o en un despliegue de demo con `VITE_PAYWAY_SIMULATE=true`.
+ */
+export function isPaymentSimulationEnabled(): boolean {
+  return import.meta.env.DEV || import.meta.env.VITE_PAYWAY_SIMULATE === "true";
+}

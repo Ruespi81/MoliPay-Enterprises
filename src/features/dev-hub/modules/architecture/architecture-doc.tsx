@@ -7,7 +7,10 @@ function Rich({ text }: { text: string }) {
     <>
       {text.split(/(`[^`]+`)/g).map((part, i) =>
         part.startsWith("`") ? (
-          <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.82em] text-foreground break-words">
+          <code
+            key={i}
+            className="rounded bg-muted px-1 py-0.5 font-mono text-[0.82em] text-foreground break-words"
+          >
             {part.slice(1, -1)}
           </code>
         ) : (
@@ -54,7 +57,9 @@ function Systems() {
   const by = (id: string) => SYSTEMS.find((s) => s.id === id)!;
   const Layer = ({ label, children }: { label: string; children: ReactNode }) => (
     <div>
-      <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </div>
       {children}
     </div>
   );
@@ -168,7 +173,10 @@ function Body({ section }: { section: Section }) {
                 {section.rows.map((row, i) => (
                   <tr key={i} className="align-top">
                     {row.map((cell, j) => (
-                      <td key={j} className={`px-4 py-2.5 ${j === 0 ? "font-mono text-[12px] text-foreground" : "text-muted-foreground"}`}>
+                      <td
+                        key={j}
+                        className={`px-4 py-2.5 ${j === 0 ? "font-mono text-[12px] text-foreground" : "text-muted-foreground"}`}
+                      >
                         <Rich text={cell} />
                       </td>
                     ))}
@@ -206,7 +214,9 @@ export default function ArchitectureDoc() {
                 href={`#${s.id}`}
                 className="-ml-px block border-l border-transparent py-1 pl-3 text-muted-foreground hover:border-foreground hover:text-foreground"
               >
-                <span className="mr-1.5 font-mono text-[11px]">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mr-1.5 font-mono text-[11px]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 {s.title}
               </a>
             </li>
@@ -217,7 +227,9 @@ export default function ArchitectureDoc() {
         {SECTIONS.map((s, i) => (
           <section key={s.id} id={s.id} className="scroll-mt-6">
             <div className="mb-5">
-              <div className="font-mono text-[11px] text-muted-foreground">{String(i + 1).padStart(2, "0")}</div>
+              <div className="font-mono text-[11px] text-muted-foreground">
+                {String(i + 1).padStart(2, "0")}
+              </div>
               <h2 className="font-display text-lg font-medium text-foreground">{s.title}</h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 <Rich text={s.lead} />

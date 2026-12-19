@@ -36,14 +36,18 @@ Deno.serve(async (req) => {
     return json({ error: "Body inválido" }, 400);
   }
   const { tipo, submissionId = null, file } = body ?? {};
-  if (!tipo || !file?.data || !file?.name) return json({ error: "Faltan datos del documento" }, 400);
-  if (!ALLOWED_TYPES.includes(file.type)) return json({ error: "Formato de archivo no permitido" }, 400);
+  if (!tipo || !file?.data || !file?.name)
+    return json({ error: "Faltan datos del documento" }, 400);
+  if (!ALLOWED_TYPES.includes(file.type))
+    return json({ error: "Formato de archivo no permitido" }, 400);
   const bytes = decode(file.data);
   if (bytes.length === 0 || bytes.length > MAX_BYTES) {
     return json({ error: "El archivo debe pesar hasta 8 MB" }, 400);
   }
 
-  const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
+  const admin = createClient(url, service, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
   const { data: customer } = await admin
     .from("clientes")
     .select("legajo")

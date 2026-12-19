@@ -148,7 +148,9 @@ export function useHistoryPage() {
       return null;
     }
     if (data.truncated)
-      toast.warning("El reporte supera el máximo de líneas: acotá el período para exportarlo completo.");
+      toast.warning(
+        "El reporte supera el máximo de líneas: acotá el período para exportarlo completo.",
+      );
     return data.rows;
   };
   const exportExcel = async () => {

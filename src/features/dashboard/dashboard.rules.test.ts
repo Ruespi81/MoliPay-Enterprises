@@ -43,7 +43,13 @@ describe("dailySeries", () => {
       range,
     );
     expect(points).toHaveLength(3);
-    expect(points[0]).toMatchObject({ depositos: 10.5, cobrosQR: 5, linkPago: 0, retiros: 99, total: 15.5 });
+    expect(points[0]).toMatchObject({
+      depositos: 10.5,
+      cobrosQR: 5,
+      linkPago: 0,
+      retiros: 99,
+      total: 15.5,
+    });
   });
 
   it("eachDay corta en 366 dias", () => {

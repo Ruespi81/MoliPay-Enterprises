@@ -56,21 +56,23 @@ export function personalDataIssues(v: Partial<Record<string, unknown>>): CrossIs
   return out;
 }
 
-export const personalDataSchema = z.object({
-  firstName: requiredText("Ingresá tu nombre"),
-  lastName: requiredText("Ingresá tu apellido"),
-  nationality: requiredText("Seleccioná tu nacionalidad"),
-  residenceCountry: requiredText("Seleccioná tu país de residencia"),
-  documentType: requiredText("Seleccioná el tipo de documento"),
-  documentNumber: requiredText("Ingresá el número de documento"),
-  gender: requiredText("El género es requerido"),
-  cuit: cuitField("Ingresá tu CUIT/CUIL", "CUIT/CUIL"),
-  occupation: requiredText("Seleccioná una ocupación"),
-  fundsOrigin: requiredText("Seleccioná el origen de fondos"),
-  isPep: z.boolean(),
-}).superRefine((v, ctx) => {
-  for (const i of personalDataIssues(v)) issue(ctx, i.path, i.message);
-});
+export const personalDataSchema = z
+  .object({
+    firstName: requiredText("Ingresá tu nombre"),
+    lastName: requiredText("Ingresá tu apellido"),
+    nationality: requiredText("Seleccioná tu nacionalidad"),
+    residenceCountry: requiredText("Seleccioná tu país de residencia"),
+    documentType: requiredText("Seleccioná el tipo de documento"),
+    documentNumber: requiredText("Ingresá el número de documento"),
+    gender: requiredText("El género es requerido"),
+    cuit: cuitField("Ingresá tu CUIT/CUIL", "CUIT/CUIL"),
+    occupation: requiredText("Seleccioná una ocupación"),
+    fundsOrigin: requiredText("Seleccioná el origen de fondos"),
+    isPep: z.boolean(),
+  })
+  .superRefine((v, ctx) => {
+    for (const i of personalDataIssues(v)) issue(ctx, i.path, i.message);
+  });
 export type PersonalDataValues = z.output<typeof personalDataSchema>;
 
 /** Campos de cada paso del asistente de datos personales (para validar paso a paso). */
@@ -285,25 +287,27 @@ export const COMPANY_MEMBER_STEP_FIELDS: (keyof CompanyMemberValues)[][] = [
   ["isPep", "pepPosition", "pepJurisdiction", "pepFrom", "pepTo"],
 ];
 
-export const companyPersonSchema = z.object({
-  firstName: requiredText("Requerido"),
-  lastName: requiredText("Requerido"),
-  taxId: cuitField("Requerido", "CUIT/CUIL"),
-  nationality: requiredText("Requerido"),
-  documentType: requiredText("Requerido"),
-  documentNumber: requiredText("Requerido"),
-  birthDate: requiredText("Requerido"),
-  isPep: requiredText("Requerido"),
-}).superRefine((v, ctx) => {
-  // Beneficiario final: las mismas reglas de identidad que el representante.
-  if (
-    v.documentType === "DNI" &&
-    onlyDigits(v.taxId).length === 11 &&
-    !cuitMatchesDocument(v.taxId, v.documentNumber)
-  )
-    issue(ctx, "documentNumber", "No coincide con el CUIT/CUIL");
-  if (!isAdult(v.birthDate)) issue(ctx, "birthDate", "Tiene que ser mayor de edad");
-});
+export const companyPersonSchema = z
+  .object({
+    firstName: requiredText("Requerido"),
+    lastName: requiredText("Requerido"),
+    taxId: cuitField("Requerido", "CUIT/CUIL"),
+    nationality: requiredText("Requerido"),
+    documentType: requiredText("Requerido"),
+    documentNumber: requiredText("Requerido"),
+    birthDate: requiredText("Requerido"),
+    isPep: requiredText("Requerido"),
+  })
+  .superRefine((v, ctx) => {
+    // Beneficiario final: las mismas reglas de identidad que el representante.
+    if (
+      v.documentType === "DNI" &&
+      onlyDigits(v.taxId).length === 11 &&
+      !cuitMatchesDocument(v.taxId, v.documentNumber)
+    )
+      issue(ctx, "documentNumber", "No coincide con el CUIT/CUIL");
+    if (!isAdult(v.birthDate)) issue(ctx, "birthDate", "Tiene que ser mayor de edad");
+  });
 export type CompanyPersonValues = z.output<typeof companyPersonSchema>;
 
 export const addressSchema = z.object({

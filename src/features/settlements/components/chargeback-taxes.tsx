@@ -49,7 +49,10 @@ export function BatchChargebacksTaxes({ batchId }: { batchId: string }) {
     <div className="rounded-md border p-3 space-y-3 text-sm">
       <div className="font-medium">Contracargos del lote</div>
       {items.map((c) => (
-        <div key={c.id} className="space-y-1.5 border-t pt-2 first-of-type:border-0 first-of-type:pt-0">
+        <div
+          key={c.id}
+          className="space-y-1.5 border-t pt-2 first-of-type:border-0 first-of-type:pt-0"
+        >
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">
               {c.venta ?? "Contracargo"}
