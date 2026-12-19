@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+      - name: Tipos
+        run: bun run typecheck
+      - name: Lint
+        run: bun run lint
+      - name: Formato
+        run: bun run format:check
+      - name: Pruebas
+        run: bun run test
+      - name: Build
+        run: bun run build
