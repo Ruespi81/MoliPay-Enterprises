@@ -1,0 +1,40 @@
+{
+  "name": "molipay-back",
+  "scripts": {
+    "dev": "bun run --hot --use-system-ca scripts/dev.ts",
+    "start": "bun run --use-system-ca scripts/dev.ts",
+    "build": "bun build src/molipay-app.ts --target=node --format=esm --packages=external --outfile=build/app.mjs",
+    "postinstall": "bun run build",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.1",
+    "@supabase/supabase-js": "^2.117.2",
+    "@types/node": "^26.6.4",
+    "hono": "^4.13.13",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "typescript": "^7.0.2"
+  },
+  "version": "1.0.0",
+  "description": "To install dependencies:\r ```sh\r bun install\r ```",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obed-tc/Molipay-backend.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/obed-tc/Molipay-backend/issues"
+  },
+  "homepage": "https://github.com/obed-tc/Molipay-backend#readme"
+}

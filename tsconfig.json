@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "strict": true,
+
+    // Config de DESARROLLO. Vercel no usa este archivo: el deploy es 100% JS
+    // (ver `src/index.mjs`), asi que TypeScript solo corre en local.
+    "types": ["node", "bun"],
+
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+
+    "module": "ESNext",
+    "target": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+
+    "skipLibCheck": true,
+
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
+}

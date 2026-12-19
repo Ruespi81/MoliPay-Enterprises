@@ -1,0 +1,25 @@
+# Graphify: exclusiones para el grafo de molipay-back (L1, AST --code-only).
+# .gitignore ya se aplica antes que este archivo; aqui solo se excluye MAS.
+
+# Dependencias y salidas de build (build/app.mjs es el bundle generado de src/)
+node_modules/
+dist/
+build/
+.output/
+.wrangler/
+.vercel/
+
+# Salidas de Graphify
+graphify-out/
+
+# Secretos y configuracion local
+.env
+.env.*
+.dev.vars
+
+# Binarios y temporales
+*.zip
+*.xlsx
+*.log
+*.tmp
+bun.lock

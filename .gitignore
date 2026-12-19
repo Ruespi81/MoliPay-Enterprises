@@ -1,0 +1,15 @@
+# deps
+node_modules/
+
+# env / secretos
+# Este repo maneja SUPABASE_SERVICE_ROLE_KEY y PAYWAY_API_KEY_PCI. Sin esta
+# regla, un `bun run dev` con un .env local deja las claves listas para commit.
+.env
+.env.*
+!.env.example
+
+# build
+dist/
+
+# La documentacion tecnica se versiona (anula el ignore global de docs/)
+!/docs/
